@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ダッシュボード｜1問アンケート 管理</title><link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <header class="admin-header"><div class="admin-header-inner"><p class="brand">1問アンケート 管理</p><nav class="admin-nav" aria-label="メインメニュー"><a href="index.html" aria-current="page">ダッシュボード</a><a href="events.html">イベント</a><a href="questions.html">質問</a><a href="#" data-toast="データ出力画面は準備中です">データ出力</a><a href="#" data-toast="ユーザー画面は準備中です">ユーザー</a></nav></div></header>
+  <main class="admin-main">
+    <div class="page-head"><h1 class="page-title">ダッシュボード</h1><button class="button" type="button" data-download-csv>⇩&nbsp; CSVを出力</button></div>
+    <section class="card filter-card stack" aria-label="絞り込み">
+      <div class="filter-grid">
+        <div class="field"><label for="f-event">イベント（複数選択できます）</label><select id="f-event" class="select"><option>[イベント名]（[開催日]・[会場]）</option></select></div>
+        <div class="field"><label for="f-group">催し名でまとめて選ぶ</label><select id="f-group" class="select"><option>[催し名]</option></select></div>
+        <div class="field"><label for="f-device">設置場所（回答リンク）</label><select id="f-device" class="select"><option>すべての設置場所</option><option>[設置場所A]</option></select></div>
+      </div>
+      <div class="tags"><span class="field-label" style="color:var(--muted)">選択中：</span><span class="tag">[イベント名A]（[1日目]）</span><span class="tag">[イベント名B]（[2日目]）</span><span class="hint">合算できるのは同じ質問を使ったイベントだけです</span></div>
+    </section>
+    <p class="question-summary"><strong>質問：</strong>本日のイベントはいかがでしたか？ <span class="hint">（ボタン形式・4択）</span></p>
+    <div class="stat-grid">
+      <article class="stat-card"><p class="stat-label">回答数</p><p class="stat-value">○○○<small>件</small></p></article>
+      <article class="stat-card"><p class="stat-label">平均点</p><p class="stat-value">○.○○<small>点（4点満点）</small></p><p class="hint">点数のない質問では、この欄を出しません</p></article>
+      <article class="stat-card"><p class="stat-label">最も多い回答</p><p class="stat-value">とても良い</p></article>
+    </div>
+    <div class="chart-grid">
+      <section class="card stack"><h2 class="card-title">構成比</h2><div class="share-bar" aria-label="回答の構成比"><span></span><span></span><span></span><span></span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>選択肢</th><th class="number">件数</th><th class="number">割合</th></tr></thead><tbody><tr><td><span class="legend" style="--legend-color:#1f4e9a">とても良い</span></td><td class="number">○○件</td><td class="number">○○%</td></tr><tr><td><span class="legend" style="--legend-color:#8dbae8">良い</span></td><td class="number">○○件</td><td class="number">○○%</td></tr><tr><td><span class="legend" style="--legend-color:#e8b54a">いまいち</span></td><td class="number">○○件</td><td class="number">○○%</td></tr><tr><td><span class="legend" style="--legend-color:#c43d3d">悪い</span></td><td class="number">○○件</td><td class="number">○○%</td></tr></tbody></table></div></section>
+      <section class="card stack"><div class="page-head"><h2 class="card-title">時間帯別の回答数</h2><p class="hint">受付時間内を1時間ごと（グラフの形はイメージ）</p></div><div class="bar-chart" aria-label="時間帯別回答数"><span class="bar-column" style="--height:30%" data-label="9時"></span><span class="bar-column" style="--height:45%" data-label="10時"></span><span class="bar-column" style="--height:60%" data-label="11時"></span><span class="bar-column" style="--height:80%" data-label="12時"></span><span class="bar-column" style="--height:70%" data-label="13時"></span><span class="bar-column" style="--height:55%" data-label="14時"></span><span class="bar-column" style="--height:75%" data-label="15時"></span><span class="bar-column" style="--height:95%" data-label="16時"></span><span class="bar-column" style="--height:50%" data-label="17時"></span></div><div class="bar-space"></div></section>
+    </div>
+    <section class="card stack"><div class="page-head"><h2 class="card-title">年代・性別ごとの回答（2問目とのクロス集計）</h2><p class="hint">2問目：「答えない」○○件・時間切れ ○○件</p></div><div class="table-wrap"><table class="data-table wide"><thead><tr><th>年代</th><th class="number">男性（件数・平均点）</th><th class="number">女性（件数・平均点）</th></tr></thead><tbody><tr><td>20代以下</td><td class="number">○○件・○.○○点</td><td class="number">○○件・○.○○点</td></tr><tr><td>30代</td><td class="number">○○件・○.○○点</td><td class="number">○○件・○.○○点</td></tr><tr><td>40代〜60代</td><td class="number hint">（1行ずつ表示）</td><td class="number hint">（1行ずつ表示）</td></tr><tr><td>70代以上</td><td class="number">○○件・○.○○点</td><td class="number">○○件・○.○○点</td></tr></tbody></table></div><p class="hint">行を押すと、その年代・性別の1問目の構成比を表示します</p></section>
+    <section class="card stack"><h2 class="card-title">設置場所（回答リンク）別</h2><div class="table-wrap"><table class="data-table wide"><thead><tr><th>設置場所</th><th class="number">回答数</th><th class="number">平均点</th><th class="number">最後の回答</th></tr></thead><tbody><tr><td>[設置場所A]</td><td class="number">○○件</td><td class="number">○.○○点</td><td class="number">[時刻]</td></tr><tr><td>[設置場所B]</td><td class="number">○○件</td><td class="number">○.○○点</td><td class="number">[時刻]</td></tr><tr><td>[設置場所C]</td><td class="number">○○件</td><td class="number">○.○○点</td><td class="number">[時刻]</td></tr></tbody></table></div></section>
+  </main>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

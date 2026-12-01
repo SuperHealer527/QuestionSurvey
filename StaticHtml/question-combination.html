@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>質問の編集（組み合わせ形式）</title><link rel="stylesheet" href="assets/css/styles.css"></head>
+<body>
+  <header class="admin-header"><div class="admin-header-inner"><p class="brand">1問アンケート 管理</p><nav class="admin-nav" aria-label="メインメニュー"><a href="index.html">ダッシュボード</a><a href="events.html">イベント</a><a href="questions.html" aria-current="page">質問</a><a href="#">データ出力</a><a href="#">ユーザー</a></nav></div></header>
+  <main class="admin-main">
+    <div><h1 class="page-title">質問の編集（組み合わせ形式）</h1><p class="page-intro">2つの項目をかけ合わせたボタンを並べ、1タップで両方を選んでもらいます。主に2問目で使います</p></div>
+    <div class="split">
+      <form class="card stack split-main" data-demo-form>
+        <h2 class="card-title">質問の設定</h2><div class="field"><label>質問文</label><input class="input" value="あなたの年代と性別を教えてください"></div>
+        <div class="field"><span class="field-label">回答形式</span><div class="row"><label><input type="radio" name="type"> ボタン形式（2〜10個）</label><label><input type="radio" name="type"> 10段階</label><label><input type="radio" name="type" checked> 組み合わせ（年代×性別など・1タップ）</label></div></div>
+        <div class="combination-grid">
+          <section class="card stack" style="background:var(--bg)"><h3 class="card-title">項目1（例：年代）</h3><div class="field"><label>項目の名前</label><input class="input" value="年代"></div><div class="segment-list" id="age-segments"><div class="segment"><input class="input" value="20代以下"><button class="button small" type="button" data-remove>削除</button></div><div class="segment"><input class="input" value="30代"><button class="button small" type="button" data-remove>削除</button></div><div class="segment"><input class="input" value="40代"><button class="button small" type="button" data-remove>削除</button></div><div class="segment"><input class="input" value="50代"><button class="button small" type="button" data-remove>削除</button></div><div class="segment"><input class="input" value="60代"><button class="button small" type="button" data-remove>削除</button></div><div class="segment"><input class="input" value="70代以上"><button class="button small" type="button" data-remove>削除</button></div></div><button class="button dashed" type="button" data-add-segment="#age-segments">＋ 区分を追加</button></section>
+          <section class="card stack" style="background:var(--bg)"><h3 class="card-title">項目2（例：性別）</h3><div class="field"><label>項目の名前</label><input class="input" value="性別"></div><div class="segment-list" id="gender-segments"><div class="segment"><input class="input" value="男性"><button class="button small" type="button" data-remove>削除</button></div><div class="segment"><input class="input" value="女性"><button class="button small" type="button" data-remove>削除</button></div></div><button class="button dashed" type="button" data-add-segment="#gender-segments">＋ 区分を追加</button></section>
+        </div>
+        <p class="hint">ボタンの数は「項目1の区分数 × 項目2の区分数」で、最大12個です（いまは6×2＝12個）</p>
+        <div class="card stack" style="background:var(--bg)"><label class="field-label"><input type="checkbox" checked> 「答えない」ボタンを表示する</label><div class="field"><label>答えないボタンの文言</label><input class="input" value="答えない（スキップ）"></div></div>
+        <p class="notice">組み合わせ形式には点数を付けません。2問目として使うと、1問目とのクロス集計に使われます。お礼文と連打防止の秒数は、1問目の質問の設定を使います。</p>
+        <div class="row"><button class="button primary" type="submit">保存する</button><button class="button" type="button" data-toast="質問を複製しました">複製する</button></div>
+      </form>
+      <aside class="card stack split-side preview-card"><h2 class="card-title" style="align-self:flex-start">回答画面のプレビュー</h2><div class="mini-preview"><p class="hint" style="text-align:left">[イベント名]　質問 2 / 2</p><h3>あなたの年代と性別を教えてください</h3><div style="display:grid;grid-template-columns:75px 1fr 1fr;gap:7px;font-size:13px"><span></span><strong>男性</strong><strong>女性</strong><span>20代以下</span><button class="mini-answer answer-light-blue">選択</button><button class="mini-answer" style="border-color:#c45a81;background:#f9e8ef">選択</button><span>30代</span><button class="mini-answer answer-light-blue">選択</button><button class="mini-answer" style="border-color:#c45a81;background:#f9e8ef">選択</button><span>70代以上</span><button class="mini-answer answer-light-blue">選択</button><button class="mini-answer" style="border-color:#c45a81;background:#f9e8ef">選択</button></div></div><p class="hint">スマホの縦画面では、項目1を縦、項目2を横に並べ替えて表示します</p></aside>
+    </div>
+  </main><script src="assets/js/app.js"></script>
+</body></html>
