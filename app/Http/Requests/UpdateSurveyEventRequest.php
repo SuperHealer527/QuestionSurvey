@@ -26,5 +26,11 @@ class UpdateSurveyEventRequest extends StoreSurveyEventRequest
                 'primary_question_id' => '開始済みイベントの1問目は変更できません。',
             ]);
         }
+        $secondaryQuestionId = $this->filled('secondary_question_id') ? $this->integer('secondary_question_id') : null;
+        if ($event instanceof SurveyEvent && $event->hasStarted() && $secondaryQuestionId !== $event->secondary_question_id) {
+            throw ValidationException::withMessages([
+                'secondary_question_id' => '開始済みイベントの2問目は変更できません。',
+            ]);
+        }
     }
 }

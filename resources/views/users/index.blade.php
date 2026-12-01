@@ -2,6 +2,7 @@
 @section('title', 'ユーザー')
 @section('content')
 <div class="page-head"><div><h1 class="page-title">ユーザー管理</h1><p class="page-intro">同じ組織の管理画面ユーザーを管理します。</p></div></div>
+<form class="card row" method="post" action="{{ route('organization.settings.update') }}">@csrf @method('put')<div class="field" style="max-width:220px"><label for="reference-threshold">「参考値」と表示する件数</label><input class="input" id="reference-threshold" type="number" min="1" max="100" name="reference_threshold" value="{{ auth()->user()->organization->reference_threshold }}" required></div><p class="hint">この件数未満の集計値には「参考値」と表示します。</p><button class="button primary" type="submit">集計設定を保存</button></form>
 <div class="split">
     <section class="card split-main">
         <div class="table-wrap"><table class="data-table" style="min-width:980px">

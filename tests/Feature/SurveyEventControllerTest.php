@@ -13,7 +13,12 @@ class SurveyEventControllerTest extends TestCase
         $event = $this->createOpenEvent($user->organization, $question);
         $this->createLink($user->organization, $event);
 
-        $this->actingAs($user)->get(route('survey-events.index', ['selected' => $event->id]))->assertOk()->assertSee($event->name);
+        $this->actingAs($user)->get(route('survey-events.index', ['selected' => $event->id]))
+            ->assertOk()
+            ->assertSee($event->name)
+            ->assertSee('＋ 設置場所のリンクを追加')
+            ->assertSee('共用端末（何人でも）')
+            ->assertSee('QRコード：入口');
     }
 
     public function test_owner_can_create_event_and_issue_link(): void
@@ -38,5 +43,36 @@ class SurveyEventControllerTest extends TestCase
 
         $this->actingAs($user)->put(route('survey-events.update', $event), ['name' => $event->name, 'venue' => $event->venue, 'starts_at' => $event->starts_at, 'ends_at' => $event->ends_at, 'primary_question_id' => $second->id])
             ->assertSessionHasErrors('primary_question_id');
+    }
+
+    public function test_secondary_question_cannot_change_after_start(): void
+    {
+        $user = $this->createOwner();
+        $primary = $this->createButtonQuestion($user->organization);
+        $firstSecondary = $this->createButtonQuestion($user->organization);
+        $secondSecondary = $this->createButtonQuestion($user->organization);
+        $event = $this->createOpenEvent($user->organization, $primary);
+        $event->update(['secondary_question_id' => $firstSecondary->id]);
+
+        $this->actingAs($user)->put(route('survey-events.update', $event), [
+            'name' => $event->name,
+            'venue' => $event->venue,
+            'starts_at' => $event->starts_at,
+            'ends_at' => $event->ends_at,
+            'primary_question_id' => $primary->id,
+            'secondary_question_id' => $secondSecondary->id,
+        ])->assertSessionHasErrors('secondary_question_id');
+    }
+
+    public function test_duplicating_an_event_issues_a_new_default_link(): void
+    {
+        $user = $this->createOwner();
+        $question = $this->createButtonQuestion($user->organization);
+        $event = $this->createOpenEvent($user->organization, $question);
+
+        $this->actingAs($user)->post(route('survey-events.duplicate', $event))->assertRedirect();
+
+        $copy = $user->organization->surveyEvents()->where('id', '!=', $event->id)->firstOrFail();
+        $this->assertDatabaseHas('event_links', ['survey_event_id' => $copy->id, 'location_name' => 'メイン']);
     }
 }

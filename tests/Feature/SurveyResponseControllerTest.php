@@ -47,4 +47,19 @@ class SurveyResponseControllerTest extends TestCase
         $this->postJson(route('api.survey-responses.store', $link), $base + ['client_submission_id' => (string) Str::uuid()])->assertOk();
         $this->postJson(route('api.survey-responses.store', $link), $base + ['client_submission_id' => (string) Str::uuid()])->assertUnprocessable();
     }
+
+    public function test_secondary_screen_is_cached_without_a_server_response_for_offline_answering(): void
+    {
+        $organization = Organization::factory()->create();
+        $primary = $this->createButtonQuestion($organization);
+        $secondary = $this->createButtonQuestion($organization);
+        $event = $this->createOpenEvent($organization, $primary);
+        $event->update(['secondary_question_id' => $secondary->id]);
+        $link = $this->createLink($organization, $event);
+
+        $this->get(route('survey.show', ['eventLink' => $link, 'question' => 'secondary', 'offline' => 1]))
+            ->assertOk()
+            ->assertSee($secondary->prompt)
+            ->assertSee('data-secondary="1"', false);
+    }
 }

@@ -13,20 +13,23 @@ class PublicSurveyController extends Controller
     {
         $eventLink->loadMissing('surveyEvent.primaryQuestion.options', 'surveyEvent.secondaryQuestion.options');
         $event = $eventLink->surveyEvent;
-        if (! $eventLink->is_active || ! $event->isOpen()) {
-            return view('survey.closed', compact('eventLink', 'event'));
+        $permanentlyClosed = $request->boolean('answered');
+        if ($permanentlyClosed || ! $eventLink->is_active || ! $event->isOpen()) {
+            return view('survey.closed', compact('eventLink', 'event', 'permanentlyClosed'));
         }
 
         $question = $event->primaryQuestion;
         $responseId = null;
         if ($request->string('question')->value() === 'secondary' && $event->secondaryQuestion) {
-            $response = SurveyResponse::query()
-                ->where('event_link_id', $eventLink->id)
-                ->whereKey($request->integer('response'))
-                ->firstOrFail();
-            abort_unless($response->answers()->where('question_id', $event->primary_question_id)->exists(), 404);
+            if (! $request->boolean('offline')) {
+                $response = SurveyResponse::query()
+                    ->where('event_link_id', $eventLink->id)
+                    ->whereKey($request->integer('response'))
+                    ->firstOrFail();
+                abort_unless($response->answers()->where('question_id', $event->primary_question_id)->exists(), 404);
+                $responseId = $response->id;
+            }
             $question = $event->secondaryQuestion;
-            $responseId = $response->id;
         }
 
         return view('survey.show', compact('eventLink', 'event', 'question', 'responseId'));

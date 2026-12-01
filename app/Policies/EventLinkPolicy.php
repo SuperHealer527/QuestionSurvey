@@ -12,7 +12,7 @@ class EventLinkPolicy
      */
     public function viewAny(User $user): bool
     {
-        return true;
+        return $user->canManage();
     }
 
     /**
@@ -20,7 +20,7 @@ class EventLinkPolicy
      */
     public function view(User $user, EventLink $eventLink): bool
     {
-        return $user->organization_id === $eventLink->organization_id;
+        return $user->organization_id === $eventLink->organization_id && $user->canManage();
     }
 
     /**

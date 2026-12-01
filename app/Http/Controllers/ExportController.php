@@ -13,18 +13,18 @@ class ExportController extends Controller
      */
     public function __invoke(Request $request): StreamedResponse
     {
+        abort_unless($request->user()->canManage(), 403);
         $eventIds = collect($request->input('event_ids', []))->map(fn ($id) => (int) $id)->filter();
         $responses = SurveyResponse::query()
             ->where('organization_id', $request->user()->organization_id)
             ->when($eventIds->isNotEmpty(), fn ($query) => $query->whereIn('survey_event_id', $eventIds))
             ->with(['surveyEvent', 'eventLink', 'answers.question', 'answers.option'])
-            ->orderBy('created_at')
-            ->cursor();
+            ->lazyById(500);
 
         return response()->streamDownload(function () use ($responses): void {
             $output = fopen('php://output', 'wb');
             fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, ['回答ID', 'イベント', 'グループ', '会場', '設置場所', '回答日時', '質問', '回答', 'スコア']);
+            fputcsv($output, ['回答ID', 'イベント', 'グループ', '会場', '設置場所', '端末押下日時', 'サーバー受信日時', '質問', '回答', 'スコア', '連続回答疑い']);
             foreach ($responses as $response) {
                 foreach ($response->answers as $answer) {
                     $value = $answer->skipped
@@ -39,9 +39,11 @@ class ExportController extends Controller
                         $response->surveyEvent->venue,
                         $response->eventLink->location_name,
                         $answer->answered_at?->format('Y-m-d H:i:s'),
+                        $answer->created_at?->format('Y-m-d H:i:s'),
                         $answer->question->prompt,
                         $value,
                         $answer->option?->score ?? $answer->numeric_value,
+                        $response->suspected_rapid ? 'はい' : 'いいえ',
                     ]);
                 }
             }

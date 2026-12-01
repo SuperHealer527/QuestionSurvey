@@ -31,6 +31,7 @@ class StoreSurveyResponseRequest extends FormRequest
             'axis_one_value' => ['nullable', 'string', 'max:255'],
             'axis_two_value' => ['nullable', 'string', 'max:255'],
             'skipped' => ['sometimes', 'boolean'],
+            'answered_at' => ['nullable', 'date', 'before_or_equal:now'],
         ];
     }
 }

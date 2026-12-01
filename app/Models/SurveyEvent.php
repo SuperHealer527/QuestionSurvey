@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 #[Fillable(['organization_id', 'primary_question_id', 'secondary_question_id', 'name', 'group_name', 'venue', 'starts_at', 'ends_at'])]
 class SurveyEvent extends Model
@@ -39,7 +40,12 @@ class SurveyEvent extends Model
 
     public function isOpen(): bool
     {
-        return now()->betweenIncluded($this->starts_at, $this->ends_at);
+        return $this->isOpenAt(now());
+    }
+
+    public function isOpenAt(Carbon $dateTime): bool
+    {
+        return $dateTime->betweenIncluded($this->starts_at, $this->ends_at);
     }
 
     public function hasStarted(): bool

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\UpdateOrganizationSettingsRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -54,5 +55,12 @@ class UserController extends Controller
         $user->delete();
 
         return back()->with('status', 'ユーザーを削除しました。');
+    }
+
+    public function updateOrganizationSettings(UpdateOrganizationSettingsRequest $request): RedirectResponse
+    {
+        $request->user()->organization->update($request->validated());
+
+        return back()->with('status', '集計設定を更新しました。');
     }
 }

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug'])]
+#[Fillable(['name', 'slug', 'reference_threshold'])]
 class Organization extends Model
 {
     /** @use HasFactory<OrganizationFactory> */
@@ -37,5 +37,10 @@ class Organization extends Model
     public function surveyResponses(): HasMany
     {
         return $this->hasMany(SurveyResponse::class);
+    }
+
+    protected function casts(): array
+    {
+        return ['reference_threshold' => 'integer'];
     }
 }

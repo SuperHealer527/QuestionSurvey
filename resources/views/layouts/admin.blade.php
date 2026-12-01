@@ -8,14 +8,17 @@
     <link rel="stylesheet" href="{{ asset('assets/css/styles.css') }}">
     @stack('head')
 </head>
-<body>
+<body class="admin-page">
 <header class="admin-header">
     <div class="admin-header-inner">
         <p class="brand">1問アンケート 管理</p>
         <nav class="admin-nav" aria-label="メインメニュー">
             <a href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>ダッシュボード</a>
-            <a href="{{ route('survey-events.index') }}" @if(request()->routeIs('survey-events.*', 'event-links.*')) aria-current="page" @endif>イベント</a>
-            <a href="{{ route('questions.index') }}" @if(request()->routeIs('questions.*')) aria-current="page" @endif>質問</a>
+            @if(auth()->user()->canManage())
+                <a href="{{ route('survey-events.index') }}" @if(request()->routeIs('survey-events.*', 'event-links.*')) aria-current="page" @endif>イベント</a>
+                <a href="{{ route('questions.index') }}" @if(request()->routeIs('questions.*')) aria-current="page" @endif>質問</a>
+                <a href="{{ route('exports.index') }}" @if(request()->routeIs('exports.*')) aria-current="page" @endif>データ出力</a>
+            @endif
             @if(auth()->user()->role === \App\Enums\UserRole::Owner)
                 <a href="{{ route('users.index') }}" @if(request()->routeIs('users.*')) aria-current="page" @endif>ユーザー</a>
             @endif

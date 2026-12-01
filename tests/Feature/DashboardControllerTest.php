@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\QuestionType;
+use App\Models\Question;
+use App\Models\ResponseAnswer;
+use App\Models\SurveyResponse;
 use Tests\TestCase;
 
 class DashboardControllerTest extends TestCase
@@ -13,5 +17,45 @@ class DashboardControllerTest extends TestCase
         $this->createOpenEvent($user->organization, $question);
 
         $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('ダッシュボード')->assertSee($question->prompt);
+    }
+
+    public function test_dashboard_displays_japanese_hour_and_detailed_cross_tab_metrics(): void
+    {
+        $user = $this->createOwner();
+        $question = $this->createButtonQuestion($user->organization);
+        $secondaryQuestion = Question::factory()->for($user->organization)->create([
+            'type' => QuestionType::Combination,
+            'axis_one_name' => '年代',
+            'axis_one_values' => ['20代以下', '30代'],
+            'axis_two_name' => '性別',
+            'axis_two_values' => ['男性', '女性'],
+        ]);
+        $event = $this->createOpenEvent($user->organization, $question);
+        $event->update(['secondary_question_id' => $secondaryQuestion->id]);
+        $link = $this->createLink($user->organization, $event);
+        $response = SurveyResponse::factory()->for($user->organization)->create([
+            'survey_event_id' => $event->id,
+            'event_link_id' => $link->id,
+        ]);
+        ResponseAnswer::factory()->create([
+            'survey_response_id' => $response->id,
+            'question_id' => $question->id,
+            'question_option_id' => $question->options->first()->id,
+            'answered_at' => now()->startOfDay()->addHours(9),
+        ]);
+        ResponseAnswer::factory()->create([
+            'survey_response_id' => $response->id,
+            'question_id' => $secondaryQuestion->id,
+            'axis_one_value' => '20代以下',
+            'axis_two_value' => '男性',
+        ]);
+
+        $this->actingAs($user)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('9時')
+            ->assertSee('男性（件数・平均点）')
+            ->assertSee('1件・4.00点')
+            ->assertSee('設置場所（回答リンク）別')
+            ->assertSee('最後の回答');
     }
 }

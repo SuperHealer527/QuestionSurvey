@@ -72,7 +72,10 @@ class SurveyEventController extends Controller
     public function destroy(SurveyEvent $surveyEvent): RedirectResponse
     {
         $this->authorize('delete', $surveyEvent);
-        $surveyEvent->delete();
+        DB::transaction(function () use ($surveyEvent): void {
+            $surveyEvent->links()->delete();
+            $surveyEvent->delete();
+        });
 
         return redirect()->route('survey-events.index')->with('status', 'イベントを削除しました。');
     }
@@ -87,6 +90,13 @@ class SurveyEventController extends Controller
             $copy->starts_at = now()->addDay()->startOfHour();
             $copy->ends_at = now()->addDays(2)->endOfHour();
             $copy->save();
+            $copy->links()->create([
+                'organization_id' => $copy->organization_id,
+                'location_name' => 'メイン',
+                'mode' => LinkMode::Shared,
+                'token' => Str::random(100),
+                'is_active' => true,
+            ]);
 
             return $copy;
         });

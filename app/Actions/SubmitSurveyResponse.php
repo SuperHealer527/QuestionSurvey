@@ -9,6 +9,7 @@ use App\Models\Question;
 use App\Models\SurveyResponse;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -20,7 +21,8 @@ class SubmitSurveyResponse
         $link->loadMissing('surveyEvent.primaryQuestion.options', 'surveyEvent.secondaryQuestion.options');
         $event = $link->surveyEvent;
 
-        if (! $link->is_active || ! $event->isOpen()) {
+        $answeredAt = filled($data['answered_at'] ?? null) ? Carbon::parse($data['answered_at']) : now();
+        if (! $link->is_active || ! $event->isOpenAt($answeredAt)) {
             throw ValidationException::withMessages(['survey' => 'このアンケートは現在受け付けていません。']);
         }
 
@@ -32,7 +34,7 @@ class SubmitSurveyResponse
             throw ValidationException::withMessages(['question_id' => 'このイベントの質問ではありません。']);
         }
 
-        return DB::transaction(function () use ($link, $event, $question, $data, $ipAddress, $userAgent): SurveyResponse {
+        return DB::transaction(function () use ($link, $event, $question, $data, $ipAddress, $userAgent, $answeredAt): SurveyResponse {
             $deviceHash = hash('sha256', (string) $data['device_key']);
             $dedupeKey = $link->mode === LinkMode::Personal ? hash('sha256', $link->id.'|'.$deviceHash) : null;
 
@@ -43,6 +45,15 @@ class SubmitSurveyResponse
                 }
             }
 
+            $previousResponse = SurveyResponse::query()
+                ->where('event_link_id', $link->id)
+                ->where('device_key', $deviceHash)
+                ->where('client_submission_id', '!=', $data['client_submission_id'])
+                ->latest('started_at')
+                ->first();
+            $suspectedRapid = $previousResponse !== null
+                && $previousResponse->started_at->diffInSeconds($answeredAt) < $event->primaryQuestion->cooldown_seconds;
+
             try {
                 $response = SurveyResponse::query()->firstOrCreate(
                     ['event_link_id' => $link->id, 'client_submission_id' => $data['client_submission_id']],
@@ -51,7 +62,8 @@ class SubmitSurveyResponse
                         'survey_event_id' => $event->id,
                         'device_key' => $deviceHash,
                         'dedupe_key' => $dedupeKey,
-                        'started_at' => now(),
+                        'started_at' => $answeredAt,
+                        'suspected_rapid' => $suspectedRapid,
                         'ip_hash' => $ipAddress ? hash_hmac('sha256', $ipAddress, (string) config('app.key')) : null,
                         'user_agent' => $userAgent,
                     ],
@@ -68,7 +80,7 @@ class SubmitSurveyResponse
                 $answerData = $this->validatedAnswer($question, $data);
                 $response->answers()->create($answerData + [
                     'question_id' => $question->id,
-                    'answered_at' => now(),
+                    'answered_at' => $answeredAt,
                 ]);
             }
 

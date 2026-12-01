@@ -1,36 +1,213 @@
 @extends('layouts.admin')
-@section('title', '質問')
+@section('title', $selectedQuestion ? '質問の編集' : '新しい質問')
 @section('content')
-<div class="page-head"><div><h1 class="page-title">質問</h1><p class="page-intro">質問はイベントで繰り返し利用できます。回答が入った質問は複製して編集します。</p></div>@if(auth()->user()->canManage())<a class="button primary button-link" href="{{ route('questions.index', ['new' => 1]) }}">＋ 新しい質問</a>@endif</div>
-<div class="split">
-<section class="card split-main" style="padding:8px 20px 12px"><div class="table-wrap"><table class="data-table wide"><thead><tr><th>質問名</th><th>形式</th><th class="number">利用イベント</th><th class="number">回答</th><th></th></tr></thead><tbody>
-@forelse($questions as $question)<tr @class(['selected-row' => $selectedQuestion?->is($question)])><td><strong>{{ $question->name }}</strong><br><span class="hint">{{ Str::limit($question->prompt, 45) }}</span></td><td>{{ $question->type->label() }}</td><td class="number">{{ $question->primary_events_count + $question->secondary_events_count }}</td><td class="number">{{ $question->answers_count }}</td><td><a href="{{ route('questions.index', ['selected' => $question->id]) }}">編集</a></td></tr>@empty<tr><td colspan="5" class="empty-state">質問はまだありません。</td></tr>@endforelse
-</tbody></table></div>{{ $questions->links() }}</section>
-@if(auth()->user()->canManage())
-@php($editing = $selectedQuestion !== null)
-<form class="card stack split-side" method="post" action="{{ $editing ? route('questions.update', $selectedQuestion) : route('questions.store') }}" id="question-form">
-@csrf @if($editing) @method('put') @endif
-<h2 class="card-title">{{ $editing ? '質問の編集' : '新しい質問' }}</h2>
-@if($editing && $selectedQuestion->answers()->exists())<p class="notice">回答済みのため編集できません。下の「複製して編集」を使用してください。</p>@endif
-<div class="field"><label for="q-name">管理用の質問名</label><input class="input" id="q-name" name="name" value="{{ old('name', $selectedQuestion?->name) }}" required></div>
-<div class="field"><label for="q-prompt">回答画面に表示する質問</label><textarea class="textarea" id="q-prompt" name="prompt" required>{{ old('prompt', $selectedQuestion?->prompt) }}</textarea></div>
-<div class="field"><label for="q-type">回答形式</label><select class="select" id="q-type" name="type"><option value="buttons" @selected(old('type', $selectedQuestion?->type?->value ?? 'buttons') === 'buttons')>ボタン選択（2〜10択）</option><option value="scale" @selected(old('type', $selectedQuestion?->type?->value) === 'scale')>10段階評価</option><option value="combination" @selected(old('type', $selectedQuestion?->type?->value) === 'combination')>組み合わせ（年代 × 性別など）</option></select></div>
-<section class="stack form-section" data-type-panel="buttons"><span class="field-label">選択肢</span><div id="option-list" class="choice-list">
-@php($formOptions = old('options', $selectedQuestion?->options?->map->only(['label','color','icon','score'])->all() ?? [['label'=>'とても良い','color'=>'#1f4e9a','score'=>4],['label'=>'良い','color'=>'#4a8fd6','score'=>3],['label'=>'いまいち','color'=>'#c98a0a','score'=>2],['label'=>'悪い','color'=>'#c43d3d','score'=>1]]))
-@foreach($formOptions as $i => $option)<div class="choice-row"><input class="option-color" type="color" name="options[{{ $i }}][color]" value="{{ $option['color'] ?? '#2563eb' }}"><div class="field"><label>表示名</label><input class="input" name="options[{{ $i }}][label]" value="{{ $option['label'] ?? '' }}"></div><div class="field"><label>点数（任意）</label><input class="input" type="number" name="options[{{ $i }}][score]" value="{{ $option['score'] ?? '' }}"></div><div class="field"><label>アイコン名（任意）</label><input class="input" name="options[{{ $i }}][icon]" value="{{ $option['icon'] ?? '' }}"></div></div>@endforeach
-</div><button class="button dashed" type="button" id="add-option">＋ 選択肢を追加</button></section>
-<section class="form-grid-3 form-section" data-type-panel="scale"><div class="field"><label>最小値</label><input class="input" type="number" name="scale_min" min="0" max="9" value="{{ old('scale_min', $selectedQuestion?->scale_min ?? 1) }}"></div><div class="field"><label>最大値</label><input class="input" type="number" name="scale_max" min="1" max="10" value="{{ old('scale_max', $selectedQuestion?->scale_max ?? 10) }}"></div></section>
-<section class="stack form-section" data-type-panel="combination"><div class="combination-grid"><div class="stack"><div class="field"><label>軸1の名前</label><input class="input" name="axis_one_name" value="{{ old('axis_one_name', $selectedQuestion?->axis_one_name ?? '年代') }}"></div><span class="field-label">軸1の選択肢（空欄は登録されません）</span>@for($i=0;$i<6;$i++)<input class="input" name="axis_one_values[]" value="{{ old('axis_one_values.'.$i, data_get($selectedQuestion?->axis_one_values, $i, ['20代以下','30代','40代','50代','60代','70代以上'][$i])) }}">@endfor</div><div class="stack"><div class="field"><label>軸2の名前</label><input class="input" name="axis_two_name" value="{{ old('axis_two_name', $selectedQuestion?->axis_two_name ?? '性別') }}"></div><span class="field-label">軸2の選択肢（空欄は登録されません）</span>@for($i=0;$i<6;$i++)<input class="input" name="axis_two_values[]" value="{{ old('axis_two_values.'.$i, data_get($selectedQuestion?->axis_two_values, $i, ['男性','女性',null,null,null,null][$i])) }}">@endfor</div></div><p class="hint">軸1 × 軸2の回答ボタンが12個以内になるよう設定してください。</p></section>
-<label class="checkbox-row"><input type="hidden" name="allow_skip" value="0"><input type="checkbox" name="allow_skip" value="1" @checked(old('allow_skip', $selectedQuestion?->allow_skip))> 「回答しない」を許可する</label>
-<div class="field"><label>スキップ表示</label><input class="input" name="skip_label" value="{{ old('skip_label', $selectedQuestion?->skip_label ?? '回答しない') }}"></div>
-<div class="field"><label>回答後メッセージ</label><input class="input" name="thank_you_message" value="{{ old('thank_you_message', $selectedQuestion?->thank_you_message ?? 'ご回答ありがとうございました') }}" required></div>
-<div class="field"><label>共用端末で次の回答へ戻る秒数</label><input class="input" type="number" name="cooldown_seconds" min="0" max="60" value="{{ old('cooldown_seconds', $selectedQuestion?->cooldown_seconds ?? 3) }}" required></div>
-<div class="row"><button class="button primary" type="submit" @disabled($editing && $selectedQuestion->answers()->exists())>保存する</button></div>
-</form>
-@endif
+@php
+    $editing = $selectedQuestion !== null;
+    $template = request()->string('template')->value();
+    $templateDefaults = match ($template) {
+        'exercise' => ['type' => 'buttons', 'name' => '運動頻度', 'prompt' => '運動する頻度を教えてください'],
+        'demographics' => ['type' => 'combination', 'name' => '年代・性別', 'prompt' => 'あなたの年代と性別を教えてください'],
+        default => ['type' => 'buttons', 'name' => '満足度', 'prompt' => '本日のイベントはいかがでしたか？'],
+    };
+    $defaultOptions = $template === 'exercise' ? [
+        ['label' => 'ほぼ毎日', 'color' => '#1f4e9a', 'icon' => 'circle', 'score' => 4],
+        ['label' => '週に数回', 'color' => '#4a8fd6', 'icon' => 'circle', 'score' => 3],
+        ['label' => '月に数回', 'color' => '#c98a0a', 'icon' => 'circle', 'score' => 2],
+        ['label' => 'ほとんどしない', 'color' => '#c43d3d', 'icon' => 'circle', 'score' => 1],
+    ] : [
+        ['label' => 'とても良い', 'color' => '#1f4e9a', 'icon' => 'face', 'score' => 4],
+        ['label' => '良い', 'color' => '#4a8fd6', 'icon' => 'face', 'score' => 3],
+        ['label' => 'いまいち', 'color' => '#c98a0a', 'icon' => 'face', 'score' => 2],
+        ['label' => '悪い', 'color' => '#c43d3d', 'icon' => 'face', 'score' => 1],
+    ];
+    $selectedType = old('type', $selectedQuestion?->type?->value ?? $templateDefaults['type']);
+    $formOptions = old('options', $selectedQuestion?->options?->map->only(['label', 'color', 'icon', 'score'])->all() ?? $defaultOptions);
+@endphp
+<div class="page-head">
+    <div><h1 class="page-title">{{ $editing ? '質問の編集' : '新しい質問' }}</h1><p class="page-intro">1つの質問は複数のイベントで使い回せます</p></div>
+    @if(auth()->user()->canManage())<a class="button button-link" href="{{ route('questions.index', ['new' => 1]) }}">＋ 新しい質問</a>@endif
 </div>
-@if($selectedQuestion && auth()->user()->canManage())<div class="row"><form method="post" action="{{ route('questions.duplicate', $selectedQuestion) }}">@csrf<button class="button soft" type="submit">複製して編集</button></form>@can('delete', $selectedQuestion)<form method="post" action="{{ route('questions.destroy', $selectedQuestion) }}" onsubmit="return confirm('この質問を削除しますか？')">@csrf @method('delete')<button class="button danger" type="submit">削除</button></form>@endcan</div>@endif
+<section class="card question-library">
+    <div class="table-wrap"><table class="data-table wide"><thead><tr><th>質問名</th><th>形式</th><th class="number">利用イベント</th><th class="number">回答</th><th></th></tr></thead><tbody>
+        @forelse($questions as $question)<tr @class(['selected-row' => $selectedQuestion?->is($question)])><td><strong>{{ $question->name }}</strong><br><span class="hint">{{ Str::limit($question->prompt, 55) }}</span></td><td>{{ $question->type->label() }}</td><td class="number">{{ $question->primary_events_count + $question->secondary_events_count }}</td><td class="number">{{ $question->answers_count }}件</td><td><a href="{{ route('questions.index', ['selected' => $question->id]) }}">編集</a></td></tr>@empty<tr><td colspan="5" class="empty-state">質問はまだありません。</td></tr>@endforelse
+    </tbody></table></div>{{ $questions->links() }}
+</section>
+@if(auth()->user()->canManage())
+<div class="split question-editor">
+    <form class="card stack split-main" method="post" action="{{ $editing ? route('questions.update', $selectedQuestion) : route('questions.store') }}" id="question-form">
+        @csrf @if($editing) @method('put') @endif
+        <h2 class="card-title">質問の設定</h2>
+        @if(! $editing)<div class="row"><span class="field-label">テンプレート：</span><a href="{{ route('questions.index', ['new' => 1, 'template' => 'satisfaction']) }}">満足度</a><a href="{{ route('questions.index', ['new' => 1, 'template' => 'exercise']) }}">運動頻度</a><a href="{{ route('questions.index', ['new' => 1, 'template' => 'demographics']) }}">年代・性別</a></div>@endif
+        @if($editing && $selectedQuestion->answers_count > 0)<p class="notice">回答が入った質問は、選択肢と点数を変更できません。変えるときは複製して新しい質問を作ってください。</p>@endif
+        <div class="field"><label for="q-name">管理用の質問名</label><input class="input" id="q-name" name="name" value="{{ old('name', $selectedQuestion?->name ?? $templateDefaults['name']) }}" required></div>
+        <div class="field"><label for="q-prompt">質問文</label><input class="input" id="q-prompt" name="prompt" value="{{ old('prompt', $selectedQuestion?->prompt ?? $templateDefaults['prompt']) }}" required></div>
+        <div class="field">
+            <span class="field-label">回答形式</span>
+            <div class="row answer-type-options">
+                <label><input type="radio" name="type" value="buttons" @checked($selectedType === 'buttons')> ボタン形式（2〜10個）</label>
+                <label><input type="radio" name="type" value="scale" @checked($selectedType === 'scale')> 10段階</label>
+                <label><input type="radio" name="type" value="combination" @checked($selectedType === 'combination')> 組み合わせ（年代×性別など・1タップ）</label>
+            </div>
+        </div>
+        <section class="stack form-section" data-type-panel="buttons">
+            <div class="page-head"><h3 class="card-title">選択肢</h3><span class="hint">点数を空にすると、件数と構成比だけを出します</span></div>
+            <div id="option-list" class="choice-list">
+                @foreach($formOptions as $i => $option)
+                    <div class="choice-row" style="--swatch:{{ $option['color'] ?? '#2563eb' }}">
+                        <input class="color-swatch" aria-label="選択肢{{ $i + 1 }}の色" type="color" name="options[{{ $i }}][color]" value="{{ $option['color'] ?? '#2563eb' }}">
+                        <svg class="icon-preview" aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="60" cy="60" r="50"/><circle cx="42" cy="50" r="5" fill="currentColor" stroke="none"/><circle cx="78" cy="50" r="5" fill="currentColor" stroke="none"/><path d="{{ ['M34 68 Q60 98 86 68','M38 72 Q60 88 82 72','M40 78 H80','M38 86 Q60 66 82 86'][$i % 4] }}"/></svg>
+                        <div class="field"><label>選択肢{{ $i + 1 }}の文言</label><input class="input" name="options[{{ $i }}][label]" value="{{ $option['label'] ?? '' }}"></div>
+                        <div class="field"><label>点数</label><input class="input" type="number" name="options[{{ $i }}][score]" value="{{ $option['score'] ?? '' }}"></div>
+                        <div class="field"><label>アイコン</label><select class="select" name="options[{{ $i }}][icon]"><option value="face" @selected(($option['icon'] ?? 'face') === 'face')>顔</option><option value="star" @selected(($option['icon'] ?? '') === 'star')>星</option><option value="circle" @selected(($option['icon'] ?? '') === 'circle')>丸</option><option value="none" @selected(($option['icon'] ?? '') === 'none')>なし</option></select></div>
+                        <button class="button small remove-option" type="button">削除</button>
+                    </div>
+                @endforeach
+            </div>
+            <button class="button dashed" type="button" id="add-option">＋ 選択肢を追加（最大10個）</button>
+        </section>
+        <section class="stack form-section" data-type-panel="scale">
+            <div class="field scale-range-field"><label for="scale-range">段階の範囲</label><select class="select" id="scale-range"><option value="1-10" @selected((int) old('scale_min', $selectedQuestion?->scale_min ?? 1) === 1)>1〜10</option><option value="0-10" @selected((int) old('scale_min', $selectedQuestion?->scale_min ?? 1) === 0)>0〜10</option></select><p class="hint">10段階のときに選べます</p></div>
+            <input type="hidden" id="scale-min" name="scale_min" value="{{ old('scale_min', $selectedQuestion?->scale_min ?? 1) }}"><input type="hidden" name="scale_max" value="10">
+        </section>
+        <section class="stack form-section" data-type-panel="combination">
+            <div class="combination-grid">
+                <div class="stack"><div class="field"><label>軸1の名前</label><input class="input" name="axis_one_name" value="{{ old('axis_one_name', $selectedQuestion?->axis_one_name ?? '年代') }}"></div><span class="field-label">軸1の選択肢</span>@for($i = 0; $i < 6; $i++)<input class="input" name="axis_one_values[]" value="{{ old('axis_one_values.'.$i, data_get($selectedQuestion?->axis_one_values, $i, ['20代以下','30代','40代','50代','60代','70代以上'][$i])) }}">@endfor</div>
+                <div class="stack"><div class="field"><label>軸2の名前</label><input class="input" name="axis_two_name" value="{{ old('axis_two_name', $selectedQuestion?->axis_two_name ?? '性別') }}"></div><span class="field-label">軸2の選択肢</span>@for($i = 0; $i < 6; $i++)<input class="input" name="axis_two_values[]" value="{{ old('axis_two_values.'.$i, data_get($selectedQuestion?->axis_two_values, $i, ['男性','女性',null,null,null,null][$i])) }}">@endfor</div>
+            </div>
+            <p class="hint">軸1 × 軸2の回答ボタンが12個以内になるよう設定してください</p>
+            <label class="checkbox-row"><input type="hidden" name="allow_skip" value="0"><input type="checkbox" name="allow_skip" value="1" @checked(old('allow_skip', $selectedQuestion?->allow_skip ?? true))> 「答えない」を許可する</label>
+            <div class="field"><label>スキップ表示</label><input class="input" name="skip_label" value="{{ old('skip_label', $selectedQuestion?->skip_label ?? '答えない（スキップ）') }}"></div>
+        </section>
+        <div class="form-grid-3"><div class="field" style="grid-column:span 2"><label>お礼文</label><input class="input" name="thank_you_message" value="{{ old('thank_you_message', $selectedQuestion?->thank_you_message ?? 'ありがとうございました') }}" required></div><div class="field"><label>連打防止（秒）</label><input class="input" type="number" name="cooldown_seconds" min="0" max="60" value="{{ old('cooldown_seconds', $selectedQuestion?->cooldown_seconds ?? 3) }}" required></div></div>
+        <p class="notice">回答が入った質問は、選択肢と点数を変更できません。変えるときは複製して新しい質問を作ってください。</p>
+        <div class="row"><button class="button primary" type="submit" @disabled($editing && $selectedQuestion->answers_count > 0)>保存する</button>@if($editing)<button class="button" type="submit" form="duplicate-question">複製する</button>@endif</div>
+    </form>
+    <aside class="card stack split-side preview-card">
+        <h2 class="card-title preview-heading">回答画面のプレビュー</h2>
+        <div class="device-preview">
+            <div class="device-preview-screen" data-preview-panel="buttons">
+                <h3 data-preview-prompt>{{ old('prompt', $selectedQuestion?->prompt ?? '本日のイベントはいかがでしたか？') }}</h3>
+                <div class="preview-answer-grid" data-preview-options>@foreach(array_slice($formOptions, 0, 4) as $i => $option)<button class="preview-answer" type="button" style="--answer-color:{{ $option['color'] ?? '#1f4e9a' }}"><svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="60" cy="60" r="44"/><path d="{{ ['M34 66 Q60 94 86 66','M38 70 Q60 87 82 70','M40 77 H80','M38 86 Q60 65 82 86'][$i % 4] }}"/></svg><strong>{{ $option['label'] ?? '選択肢' }}</strong></button>@endforeach</div>
+            </div>
+            <div class="device-preview-screen" data-preview-panel="scale" hidden>
+                <h3 data-preview-prompt>{{ old('prompt', $selectedQuestion?->prompt ?? '本日のイベントはいかがでしたか？') }}</h3>
+                <div class="preview-scale-grid">@for($score = (int) old('scale_min', $selectedQuestion?->scale_min ?? 1); $score <= 10; $score++)<button type="button">{{ $score }}</button>@endfor</div>
+            </div>
+            <div class="device-preview-screen" data-preview-panel="combination" hidden>
+                <h3 data-preview-prompt>{{ old('prompt', $selectedQuestion?->prompt ?? '本日のイベントはいかがでしたか？') }}</h3>
+                @php
+                    $previewAxisOneValues = array_slice(array_values(array_filter(old('axis_one_values', $selectedQuestion?->axis_one_values ?? ['20代以下','30代','40代','50代','60代','70代以上']))), 0, 6);
+                    $previewAxisTwoValues = array_slice(array_values(array_filter(old('axis_two_values', $selectedQuestion?->axis_two_values ?? ['男性','女性']))), 0, 2);
+                    $previewAllowsSkip = (bool) old('allow_skip', $selectedQuestion?->allow_skip ?? true);
+                @endphp
+                <div class="preview-combination-grid" data-combination-preview style="--axis-columns:{{ count($previewAxisOneValues) }}">@foreach($previewAxisTwoValues as $axisTwo)<div class="preview-combination-row"><strong>{{ $axisTwo }}</strong>@foreach($previewAxisOneValues as $axisOne)<button type="button">{{ $axisOne }}</button>@endforeach</div>@endforeach</div>
+                <button class="preview-skip" data-preview-skip type="button" @if(! $previewAllowsSkip) hidden @endif>{{ old('skip_label', $selectedQuestion?->skip_label ?? '答えない（スキップ）') }}</button>
+            </div>
+        </div>
+        <p class="hint" data-preview-hint="default">設定を変えると、ここに回答画面がそのまま表示されます</p>
+        <p class="hint" data-preview-hint="combination" hidden>スマホの縦画面では、項目1を縦、項目2を横に並べ替えて表示します</p>
+    </aside>
+</div>
+@if($editing)<form id="duplicate-question" method="post" action="{{ route('questions.duplicate', $selectedQuestion) }}">@csrf</form>@endif
+@if($editing)@can('delete', $selectedQuestion)<form method="post" action="{{ route('questions.destroy', $selectedQuestion) }}" onsubmit="return confirm('この質問を削除しますか？')">@csrf @method('delete')<button class="button danger" type="submit">この質問を削除</button></form>@endcan @endif
+@endif
 @endsection
-@push('scripts')<script>
-document.addEventListener('DOMContentLoaded',()=>{const type=document.querySelector('#q-type');const refresh=()=>document.querySelectorAll('[data-type-panel]').forEach(p=>p.hidden=p.dataset.typePanel!==type.value);type?.addEventListener('change',refresh);refresh();document.querySelector('#add-option')?.addEventListener('click',()=>{const list=document.querySelector('#option-list');if(list.children.length>=10)return;const i=list.children.length;const row=document.createElement('div');row.className='choice-row';row.innerHTML=`<input class="option-color" type="color" name="options[${i}][color]" value="#2563eb"><div class="field"><label>表示名</label><input class="input" name="options[${i}][label]"></div><div class="field"><label>点数（任意）</label><input class="input" type="number" name="options[${i}][score]"></div><div class="field"><label>アイコン名（任意）</label><input class="input" name="options[${i}][icon]"></div>`;list.append(row);});});
-</script>@endpush
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const typeInputs = document.querySelectorAll('input[name="type"]');
+    const refreshPanels = () => {
+        const selected = document.querySelector('input[name="type"]:checked')?.value;
+        document.querySelectorAll('[data-type-panel]').forEach(panel => panel.hidden = panel.dataset.typePanel !== selected);
+        document.querySelectorAll('[data-preview-panel]').forEach(panel => panel.hidden = panel.dataset.previewPanel !== selected);
+        document.querySelectorAll('[data-preview-hint]').forEach(hint => hint.hidden = hint.dataset.previewHint !== (selected === 'combination' ? 'combination' : 'default'));
+    };
+    typeInputs.forEach(input => input.addEventListener('change', refreshPanels));
+    refreshPanels();
+
+    const range = document.querySelector('#scale-range');
+    const minimum = document.querySelector('#scale-min');
+    range?.addEventListener('change', () => {
+        minimum.value = range.value.startsWith('0') ? '0' : '1';
+        const grid = document.querySelector('.preview-scale-grid');
+        if (grid) {
+            grid.innerHTML = '';
+            for (let score = Number(minimum.value); score <= 10; score += 1) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = score;
+                grid.append(button);
+            }
+        }
+    });
+
+    document.querySelector('#q-prompt')?.addEventListener('input', event => {
+        document.querySelectorAll('[data-preview-prompt]').forEach(prompt => prompt.textContent = event.target.value || '質問文');
+    });
+
+    const refreshCombinationPreview = () => {
+        const preview = document.querySelector('[data-combination-preview]');
+        if (!preview) return;
+        const axisOneValues = [...document.querySelectorAll('input[name="axis_one_values[]"]')].map(input => input.value.trim()).filter(Boolean).slice(0, 6);
+        const axisTwoValues = [...document.querySelectorAll('input[name="axis_two_values[]"]')].map(input => input.value.trim()).filter(Boolean).slice(0, 2);
+        preview.innerHTML = '';
+        preview.style.setProperty('--axis-columns', Math.max(1, axisOneValues.length));
+        axisTwoValues.forEach(axisTwo => {
+            const row = document.createElement('div');
+            row.className = 'preview-combination-row';
+            const heading = document.createElement('strong');
+            heading.textContent = axisTwo;
+            row.append(heading);
+            axisOneValues.forEach(axisOne => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = axisOne;
+                row.append(button);
+            });
+            preview.append(row);
+        });
+        const skip = document.querySelector('[data-preview-skip]');
+        if (skip) {
+            skip.hidden = !document.querySelector('input[name="allow_skip"][type="checkbox"]')?.checked;
+            skip.textContent = document.querySelector('input[name="skip_label"]')?.value || '答えない（スキップ）';
+        }
+    };
+    document.querySelectorAll('input[name="axis_one_values[]"], input[name="axis_two_values[]"], input[name="allow_skip"], input[name="skip_label"]').forEach(input => input.addEventListener('input', refreshCombinationPreview));
+
+    const list = document.querySelector('#option-list');
+    const refreshOptionPreview = () => {
+        const preview = document.querySelector('[data-preview-options]');
+        if (!preview) return;
+        preview.querySelectorAll('.preview-answer').forEach((answer, index) => {
+            const row = list.children[index];
+            if (!row) {
+                answer.hidden = true;
+                return;
+            }
+            answer.hidden = false;
+            answer.querySelector('strong').textContent = row.querySelector('input[name$="[label]"]')?.value || '選択肢';
+            answer.style.setProperty('--answer-color', row.querySelector('input[type="color"]')?.value || '#1f4e9a');
+        });
+    };
+    const bindRemove = button => button.addEventListener('click', () => {
+        if (list.children.length > 2) {
+            button.closest('.choice-row').remove();
+            refreshOptionPreview();
+        }
+    });
+    list?.addEventListener('input', refreshOptionPreview);
+    document.querySelectorAll('.remove-option').forEach(bindRemove);
+    document.querySelector('#add-option')?.addEventListener('click', () => {
+        if (list.children.length >= 10) return;
+        const index = list.children.length;
+        const row = document.createElement('div');
+        row.className = 'choice-row';
+        row.style.setProperty('--swatch', '#4a8fd6');
+        row.innerHTML = `<input class="color-swatch" aria-label="選択肢${index + 1}の色" type="color" name="options[${index}][color]" value="#4a8fd6"><svg class="icon-preview" aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="60" cy="60" r="50"/><circle cx="42" cy="50" r="5" fill="currentColor" stroke="none"/><circle cx="78" cy="50" r="5" fill="currentColor" stroke="none"/><path d="M38 72 Q60 88 82 72"/></svg><div class="field"><label>選択肢${index + 1}の文言</label><input class="input" name="options[${index}][label]"></div><div class="field"><label>点数</label><input class="input" type="number" name="options[${index}][score]"></div><div class="field"><label>アイコン</label><select class="select" name="options[${index}][icon]"><option value="face">顔</option><option value="star">星</option><option value="circle">丸</option><option value="none">なし</option></select></div><button class="button small remove-option" type="button">削除</button>`;
+        list.append(row);
+        bindRemove(row.querySelector('.remove-option'));
+        refreshOptionPreview();
+    });
+});
+</script>
+@endpush

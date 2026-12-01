@@ -28,7 +28,7 @@ class QuestionController extends Controller
         $selectedQuestion = $request->boolean('new')
             ? null
             : Question::query()->where('organization_id', auth()->user()->organization_id)
-                ->with('options')->find($request->integer('selected')) ?? $questions->first()?->load('options');
+                ->with('options')->withCount('answers')->find($request->integer('selected')) ?? $questions->first()?->load('options');
 
         return view('questions.index', compact('questions', 'selectedQuestion'));
     }
@@ -86,6 +86,7 @@ class QuestionController extends Controller
         abort_unless(auth()->user()->canManage(), 403);
         $copy = DB::transaction(function () use ($question): Question {
             $copy = $question->replicate();
+            $copy->canonical_question_id = $question->familyId();
             $copy->name = $question->name.'（コピー）';
             $copy->save();
             foreach ($question->options as $option) {

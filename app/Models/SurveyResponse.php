@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['organization_id', 'survey_event_id', 'event_link_id', 'client_submission_id', 'device_key', 'dedupe_key', 'started_at', 'completed_at', 'ip_hash', 'user_agent'])]
+#[Fillable(['organization_id', 'survey_event_id', 'event_link_id', 'client_submission_id', 'device_key', 'dedupe_key', 'started_at', 'completed_at', 'suspected_rapid', 'ip_hash', 'user_agent'])]
 class SurveyResponse extends Model
 {
     /** @use HasFactory<SurveyResponseFactory> */
@@ -33,6 +33,6 @@ class SurveyResponse extends Model
 
     protected function casts(): array
     {
-        return ['started_at' => 'datetime', 'completed_at' => 'datetime'];
+        return ['started_at' => 'datetime', 'completed_at' => 'datetime', 'suspected_rapid' => 'boolean'];
     }
 }

@@ -8,10 +8,11 @@ use Database\Factories\QuestionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['organization_id', 'name', 'prompt', 'type', 'scale_min', 'scale_max', 'axis_one_name', 'axis_one_values', 'axis_two_name', 'axis_two_values', 'allow_skip', 'skip_label', 'thank_you_message', 'cooldown_seconds'])]
+#[Fillable(['organization_id', 'canonical_question_id', 'name', 'prompt', 'type', 'scale_min', 'scale_max', 'axis_one_name', 'axis_one_values', 'axis_two_name', 'axis_two_values', 'allow_skip', 'skip_label', 'thank_you_message', 'cooldown_seconds'])]
 class Question extends Model
 {
     /** @use HasFactory<QuestionFactory> */
@@ -20,6 +21,21 @@ class Question extends Model
     public function options(): HasMany
     {
         return $this->hasMany(QuestionOption::class)->orderBy('position');
+    }
+
+    public function canonicalQuestion(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'canonical_question_id');
+    }
+
+    public function versions(): HasMany
+    {
+        return $this->hasMany(self::class, 'canonical_question_id');
+    }
+
+    public function familyId(): int
+    {
+        return $this->canonical_question_id ?? $this->id;
     }
 
     public function primaryEvents(): HasMany

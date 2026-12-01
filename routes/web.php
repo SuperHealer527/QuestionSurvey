@@ -4,9 +4,11 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventLinkController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\ExportIndexController;
 use App\Http\Controllers\PublicSurveyController;
 use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\QuestionController;
+use App\Http\Controllers\SummaryExportController;
 use App\Http\Controllers\SurveyEventController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -23,7 +25,9 @@ Route::middleware('auth')->group(function (): void {
     Route::redirect('/', '/dashboard');
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/exports', ExportIndexController::class)->name('exports.index');
     Route::get('/exports/answers.csv', ExportController::class)->name('exports.answers');
+    Route::get('/exports/summary.csv', SummaryExportController::class)->name('exports.summary');
 
     Route::resource('questions', QuestionController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::post('/questions/{question}/duplicate', [QuestionController::class, 'duplicate'])->name('questions.duplicate');
@@ -34,4 +38,5 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/event-links/{eventLink}/reissue', [EventLinkController::class, 'reissue'])->name('event-links.reissue');
     Route::get('/event-links/{eventLink}/qr', QrCodeController::class)->name('event-links.qr');
     Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::put('/organization/settings', [UserController::class, 'updateOrganizationSettings'])->name('organization.settings.update');
 });
