@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>2問目（年代×性別）</title><link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body class="survey-page">
+  <main class="survey-shell">
+    <p class="survey-event">[イベント名]</p>
+    <p class="survey-kicker">質問 2 / 2</p>
+    <h1 class="survey-title demographic-title">あなたの年代と性別を教えてください</h1>
+    <p class="demographic-note">あてはまるボタンを1つ押してください　回答は統計にのみ使います</p>
+    <div class="demographic-table" aria-label="年代と性別">
+      <div class="demo-head"></div><div class="demo-head">20代以下</div><div class="demo-head">30代</div><div class="demo-head">40代</div><div class="demo-head">50代</div><div class="demo-head">60代</div><div class="demo-head">70代以上</div>
+      <div class="demo-age">男性</div><button class="demo-button" data-answer>20代以下</button><button class="demo-button" data-answer>30代</button><button class="demo-button" data-answer>40代</button><button class="demo-button" data-answer>50代</button><button class="demo-button" data-answer>60代</button><button class="demo-button" data-answer>70代以上</button>
+      <div class="demo-age">女性</div><button class="demo-button female" data-answer>20代以下</button><button class="demo-button female" data-answer>30代</button><button class="demo-button female" data-answer>40代</button><button class="demo-button female" data-answer>50代</button><button class="demo-button female" data-answer>60代</button><button class="demo-button female" data-answer>70代以上</button>
+    </div>
+    <div class="demographic-mobile" aria-label="年代と性別（スマートフォン表示）">
+      <span></span><strong>男性</strong><strong>女性</strong>
+      <span>20代以下</span><button class="demo-button" data-answer>選択</button><button class="demo-button female" data-answer>選択</button>
+      <span>30代</span><button class="demo-button" data-answer>選択</button><button class="demo-button female" data-answer>選択</button>
+      <span>40代</span><button class="demo-button" data-answer>選択</button><button class="demo-button female" data-answer>選択</button>
+      <span>50代</span><button class="demo-button" data-answer>選択</button><button class="demo-button female" data-answer>選択</button>
+      <span>60代</span><button class="demo-button" data-answer>選択</button><button class="demo-button female" data-answer>選択</button>
+      <span>70代以上</span><button class="demo-button" data-answer>選択</button><button class="demo-button female" data-answer>選択</button>
+    </div>
+    <button class="demo-skip" type="button" data-answer>答えない（スキップ）</button>
+    <p class="timeout-note">何も押さずに10秒たつと、最初の画面に戻ります</p>
+  </main>
+  <section class="thanks-panel" data-inline-thanks hidden>
+    <svg aria-hidden="true" viewBox="0 0 128 128" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="64" cy="64" r="54"/><path d="M40 66 57 83 90 48"/></svg>
+    <h2 class="thanks-title">ありがとうございました</h2><p class="thanks-copy">回答を受け付けました</p>
+  </section>
+  <p class="unsent">未送信 0件</p>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

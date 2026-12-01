@@ -1,0 +1,9 @@
+{
+  "name": "1問アンケート",
+  "short_name": "アンケート",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#1e5fa8",
+  "lang": "ja"
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>回答画面（4択）</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body class="survey-page">
+  <main class="survey-shell">
+    <p class="survey-event">[イベント名]</p>
+    <h1 class="survey-title">本日のイベントはいかがでしたか？</h1>
+    <div class="answer-grid" role="group" aria-label="回答を選択">
+      <button class="answer-button answer-blue" type="button" data-answer><span data-face="great"></span><span class="answer-label">とても良い</span></button>
+      <button class="answer-button answer-light-blue" type="button" data-answer><span data-face="good"></span><span class="answer-label">良い</span></button>
+      <button class="answer-button answer-amber" type="button" data-answer><span data-face="neutral"></span><span class="answer-label">いまいち</span></button>
+      <button class="answer-button answer-red" type="button" data-answer><span data-face="bad"></span><span class="answer-label">悪い</span></button>
+    </div>
+    <p class="survey-help">ボタンを1つ押してください</p>
+  </main>
+  <section class="thanks-panel" data-inline-thanks hidden>
+    <svg aria-hidden="true" viewBox="0 0 128 128" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="64" cy="64" r="54"/><path d="M40 66 57 83 90 48"/></svg>
+    <h2 class="thanks-title">ありがとうございました</h2>
+    <p class="thanks-copy">まもなく最初の画面に戻ります</p>
+  </section>
+  <p class="unsent" aria-live="polite">未送信 0件</p>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
