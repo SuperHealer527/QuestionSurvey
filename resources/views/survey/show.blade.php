@@ -42,7 +42,7 @@
         </div>
     @elseif($question->type === \App\Enums\QuestionType::Scale)
         <p class="scale-instruction">{{ $question->scale_min }}（不満）〜{{ $question->scale_max }}（満足）でお答えください</p>
-        <div class="scale-grid">@foreach(range($question->scale_min, $question->scale_max) as $value)<button class="scale-button" type="button" data-answer data-numeric-value="{{ $value }}">{{ $value }}</button>@endforeach</div>
+        <div class="scale-grid" style="--scale-count:{{ ($question->scale_max - $question->scale_min) + 1 }}">@foreach(range($question->scale_min, $question->scale_max) as $value)<button class="scale-button" type="button" data-answer data-numeric-value="{{ $value }}">{{ $value }}</button>@endforeach</div>
         <div class="scale-labels"><span><b aria-hidden="true">‹</b> まったく満足していない</span><span>とても満足している <b aria-hidden="true">›</b></span></div>
     @else
         <p class="demographic-note">あてはまるボタンを1つ押してください</p>

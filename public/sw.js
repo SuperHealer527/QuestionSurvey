@@ -1,4 +1,4 @@
-const CACHE = 'question-survey-v2';
+const CACHE = 'question-survey-v3';
 const ASSETS = ['/assets/css/styles.css', '/assets/js/survey.js', '/manifest.webmanifest'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));

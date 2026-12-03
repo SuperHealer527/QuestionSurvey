@@ -91,7 +91,7 @@
             </div>
             <div class="device-preview-screen" data-preview-panel="scale" hidden>
                 <h3 data-preview-prompt>{{ old('prompt', $selectedQuestion?->prompt ?? '本日のイベントはいかがでしたか？') }}</h3>
-                <div class="preview-scale-grid">@for($score = (int) old('scale_min', $selectedQuestion?->scale_min ?? 1); $score <= 10; $score++)<button type="button">{{ $score }}</button>@endfor</div>
+                <div class="preview-scale-grid" style="--scale-count:{{ 11 - (int) old('scale_min', $selectedQuestion?->scale_min ?? 1) }}">@for($score = (int) old('scale_min', $selectedQuestion?->scale_min ?? 1); $score <= 10; $score++)<button type="button">{{ $score }}</button>@endfor</div>
             </div>
             <div class="device-preview-screen" data-preview-panel="combination" hidden>
                 <h3 data-preview-prompt>{{ old('prompt', $selectedQuestion?->prompt ?? '本日のイベントはいかがでしたか？') }}</h3>
@@ -132,6 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const grid = document.querySelector('.preview-scale-grid');
         if (grid) {
             grid.innerHTML = '';
+            grid.style.setProperty('--scale-count', 11 - Number(minimum.value));
             for (let score = Number(minimum.value); score <= 10; score += 1) {
                 const button = document.createElement('button');
                 button.type = 'button';
