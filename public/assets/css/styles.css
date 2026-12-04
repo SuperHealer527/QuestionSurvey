@@ -1255,3 +1255,57 @@ body {
   .demographic-mobile .combination-answer strong { font-size: 17px; }
   .demographic-mobile .combination-answer span { font-size: 12px; }
 }
+
+/* Offline readiness indicator */
+.offline-readiness {
+  min-height: 34px;
+  margin: 12px 0 0;
+  padding: 7px 13px;
+  border: 1px solid #dce1eb;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 82%);
+  color: #5f687b;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  box-shadow: 0 6px 18px rgb(33 43 76 / 6%);
+}
+.offline-readiness-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #9aa3b2;
+  flex: 0 0 auto;
+}
+.offline-readiness.is-preparing .offline-readiness-dot { animation: offline-readiness-pulse 1.2s ease-in-out infinite; }
+.offline-readiness.is-ready { border-color: #b8e0ca; background: #effaf4; color: #24724a; }
+.offline-readiness.is-ready .offline-readiness-dot { background: #32a568; box-shadow: 0 0 0 4px rgb(50 165 104 / 12%); }
+.offline-readiness.is-unavailable { border-color: #ead9aa; background: #fff9e9; color: #886819; }
+.offline-readiness.is-unavailable .offline-readiness-dot { background: #d8a82d; }
+.offline-readiness + .survey-title { margin-top: 32px; }
+
+@keyframes offline-readiness-pulse {
+  50% { opacity: .42; transform: scale(.82); }
+}
+
+@media (max-width: 760px) {
+  .offline-readiness {
+    max-width: 100%;
+    min-height: 31px;
+    margin-top: 10px;
+    padding: 6px 11px;
+    align-self: center;
+    font-size: 11px;
+    text-align: center;
+  }
+  .offline-readiness + .survey-title,
+  .secondary-survey .offline-readiness + .demographic-title { margin-top: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offline-readiness.is-preparing .offline-readiness-dot { animation: none; }
+}

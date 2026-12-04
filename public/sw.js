@@ -1,5 +1,34 @@
-const CACHE = 'question-survey-v3';
+const CACHE = 'question-survey-v4';
 const ASSETS = ['/assets/css/styles.css', '/assets/js/survey.js', '/manifest.webmanifest'];
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'prepare-offline') return;
+
+  const preparation = (async () => {
+    const cache = await caches.open(CACHE);
+    const urls = [...new Set(event.data.urls || [])].filter(value => {
+      try {
+        return new URL(value, self.location.origin).origin === self.location.origin;
+      } catch {
+        return false;
+      }
+    });
+
+    await Promise.all(urls.map(async value => {
+      const request = new Request(new URL(value, self.location.origin), { credentials: 'same-origin' });
+      try {
+        const response = await fetch(request);
+        if (!response.ok) throw new Error(`Unable to cache ${request.url}`);
+        await cache.put(request, response);
+      } catch (error) {
+        if (!await cache.match(request)) throw error;
+      }
+    }));
+
+    event.ports[0]?.postMessage({ ok: true });
+  })().catch(() => event.ports[0]?.postMessage({ ok: false }));
+
+  event.waitUntil(preparation);
+});
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', event => {

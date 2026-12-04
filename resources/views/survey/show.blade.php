@@ -9,6 +9,11 @@
         'returnUrl' => route('survey.show', $eventLink),
         'closedUrl' => route('survey.show', ['eventLink' => $eventLink, 'answered' => 1]),
         'secondaryUrl' => $event->secondaryQuestion ? route('survey.show', ['eventLink' => $eventLink, 'question' => 'secondary', 'offline' => 1]) : null,
+        'offlineUrls' => array_values(array_filter([
+            route('survey.show', $eventLink),
+            $event->secondaryQuestion ? route('survey.show', ['eventLink' => $eventLink, 'question' => 'secondary', 'offline' => 1]) : null,
+            route('survey.thanks', $eventLink),
+        ])),
     ];
 @endphp
 <main class="survey-shell {{ $isSecondary ? 'secondary-survey' : '' }}" data-survey data-endpoint="{{ route('api.survey-responses.store', $eventLink) }}" data-link-token="{{ $eventLink->token }}" data-mode="{{ $eventLink->mode->value }}" data-response-id="{{ $responseId }}" data-secondary="{{ $isSecondary ? '1' : '0' }}" data-ends-at="{{ $event->ends_at->toIso8601String() }}">
@@ -16,6 +21,7 @@
         <p class="survey-event">{{ $event->name }}</p>
         @if($isSecondary)<p class="question-progress">質問 2 / 2</p>@endif
     </div>
+    <p class="offline-readiness is-preparing" data-offline-readiness data-preparing-label="オフライン利用を準備しています…" data-ready-label="オフライン利用の準備ができました" data-unavailable-label="オフライン利用の準備には通信が必要です" aria-live="polite"><span class="offline-readiness-dot" aria-hidden="true"></span><span data-offline-readiness-text>オフライン利用を準備しています…</span></p>
     <h1 class="survey-title {{ $question->type === \App\Enums\QuestionType::Combination ? 'demographic-title' : '' }}">{{ $question->prompt }}</h1>
     @if($question->type === \App\Enums\QuestionType::Buttons)
         <div class="answer-grid" style="grid-template-columns:repeat({{ min(4, max(2, $question->options->count())) }},minmax(0,1fr))">

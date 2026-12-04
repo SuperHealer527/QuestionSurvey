@@ -64,6 +64,66 @@
   };
   const uuid = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
+  const updateOfflineReadiness = (state) => {
+    const indicator = document.querySelector('[data-offline-readiness]');
+    const text = indicator?.querySelector('[data-offline-readiness-text]');
+    if (!indicator || !text) return;
+
+    indicator.classList.remove('is-preparing', 'is-ready', 'is-unavailable');
+    indicator.classList.add(`is-${state}`);
+    text.textContent = indicator.dataset[`${state}Label`];
+  };
+
+  const waitForServiceWorkerActivation = worker => new Promise((resolve, reject) => {
+    if (!worker || worker.state === 'activated') {
+      resolve();
+      return;
+    }
+
+    const timeout = setTimeout(() => reject(new Error('Service worker activation timed out.')), 15000);
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'activated') {
+        clearTimeout(timeout);
+        resolve();
+      } else if (worker.state === 'redundant') {
+        clearTimeout(timeout);
+        reject(new Error('Service worker activation failed.'));
+      }
+    });
+  });
+
+  const prepareOfflineUse = async () => {
+    if (!document.querySelector('[data-offline-readiness]')) return;
+    if (!('serviceWorker' in navigator)) {
+      updateOfflineReadiness('unavailable');
+      return;
+    }
+
+    updateOfflineReadiness('preparing');
+
+    try {
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      await waitForServiceWorkerActivation(registration.installing || registration.waiting);
+      const readyRegistration = await navigator.serviceWorker.ready;
+      const worker = readyRegistration.active;
+      if (!worker) throw new Error('Service worker is unavailable.');
+
+      const result = await new Promise((resolve, reject) => {
+        const channel = new MessageChannel();
+        const timeout = setTimeout(() => reject(new Error('Offline preparation timed out.')), 15000);
+        channel.port1.onmessage = event => {
+          clearTimeout(timeout);
+          resolve(event.data);
+        };
+        worker.postMessage({ type: 'prepare-offline', urls: window.surveyConfig.offlineUrls || [] }, [channel.port2]);
+      });
+
+      updateOfflineReadiness(result?.ok ? 'ready' : 'unavailable');
+    } catch {
+      updateOfflineReadiness('unavailable');
+    }
+  };
+
   const survey = document.querySelector('[data-survey]');
   if (survey) {
     const token = survey.dataset.linkToken;
@@ -147,6 +207,7 @@
     setTimeout(() => { if (!sending) location.reload(); }, reloadDelay);
     updateCount();
     flush();
+    prepareOfflineUse();
   }
 
   const thanks = document.querySelector('[data-thanks]');

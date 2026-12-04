@@ -17,7 +17,12 @@ class SurveyResponseControllerTest extends TestCase
         $event = $this->createOpenEvent($organization, $question);
         $link = $this->createLink($organization, $event);
 
-        $this->get(route('survey.show', $link))->assertOk()->assertSee($question->prompt);
+        $this->get(route('survey.show', $link))
+            ->assertOk()
+            ->assertSee($question->prompt)
+            ->assertSee('data-offline-readiness', false)
+            ->assertSee('オフライン利用の準備ができました')
+            ->assertSee('offlineUrls', false);
         $this->actingAs($owner)->get(route('event-links.qr', $link))->assertOk()->assertHeader('content-type', 'image/svg+xml');
     }
 
