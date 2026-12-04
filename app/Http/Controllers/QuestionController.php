@@ -28,7 +28,7 @@ class QuestionController extends Controller
         $selectedQuestion = $request->boolean('new')
             ? null
             : Question::query()->where('organization_id', auth()->user()->organization_id)
-                ->with('options')->withCount('answers')->find($request->integer('selected')) ?? $questions->first()?->load('options');
+                ->with('options')->withCount(['answers', 'primaryEvents', 'secondaryEvents'])->find($request->integer('selected')) ?? $questions->first()?->load('options');
 
         return view('questions.index', compact('questions', 'selectedQuestion'));
     }

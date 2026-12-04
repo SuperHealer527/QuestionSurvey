@@ -5,7 +5,7 @@
     <h1 class="page-title">ダッシュボード</h1>
     <a class="button button-link" href="{{ route('exports.answers', ['event_ids' => $selectedIds->all()]) }}"><svg class="button-icon" aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v9M5 7.5 9 11.5 13 7.5M3 15h12"/></svg>CSVを出力</a>
 </div>
-<form class="card filter-card stack" method="get" aria-label="絞り込み">
+<form class="card filter-card dashboard-filter-card stack" method="get" aria-label="絞り込み">
     <div class="filter-grid">
         <div class="field">
             <span class="field-label filter-label">イベント（複数選択できます）</span>

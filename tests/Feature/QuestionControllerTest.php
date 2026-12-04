@@ -20,7 +20,18 @@ class QuestionControllerTest extends TestCase
             ->assertSee('data-preview-panel="scale"', false)
             ->assertSee('data-preview-panel="combination"', false)
             ->assertSee('data-combination-preview', false)
-            ->assertSee('data-preview-skip', false);
+            ->assertSee('data-preview-skip', false)
+            ->assertSee('この質問を削除');
+    }
+
+    public function test_owner_can_delete_an_unused_question(): void
+    {
+        $user = $this->createOwner();
+        $question = $this->createButtonQuestion($user->organization);
+
+        $this->actingAs($user)->delete(route('questions.destroy', $question))->assertRedirect(route('questions.index'));
+
+        $this->assertSoftDeleted($question);
     }
 
     public function test_owner_can_create_and_duplicate_a_question(): void

@@ -42,8 +42,22 @@ class DashboardMetrics
         }
 
         $scores = $answers->map(fn (ResponseAnswer $answer) => $answer->option?->score ?? $answer->numeric_value)->filter(fn ($value) => $value !== null)->map(fn ($value) => (float) $value);
-        $optionCounts = $answers->groupBy(fn (ResponseAnswer $answer) => $answer->option?->label ?? ($answer->numeric_value !== null ? (string) (float) $answer->numeric_value : 'スキップ'))
-            ->map->count()->sortDesc();
+        $rawOptionCounts = $answers->groupBy(fn (ResponseAnswer $answer) => $answer->option?->label ?? ($answer->numeric_value !== null ? (string) (float) $answer->numeric_value : 'スキップ'))
+            ->map->count();
+        $mostCommon = $rawOptionCounts->sortDesc()->keys()->first();
+        $optionOrder = $primaryQuestion->options->pluck('label');
+        $optionCounts = $rawOptionCounts->sortBy(function (int $count, string $label) use ($optionOrder): int|float {
+            if ($label === 'スキップ') {
+                return PHP_INT_MAX;
+            }
+
+            $registeredPosition = $optionOrder->search($label);
+            if ($registeredPosition !== false) {
+                return $registeredPosition;
+            }
+
+            return is_numeric($label) ? 10_000 + (float) $label : 20_000;
+        });
         $secondaryQuestion = $events->first(fn (SurveyEvent $event) => $event->secondaryQuestion !== null)?->secondaryQuestion;
         $secondaryAnswers = $secondaryQuestion
             ? $answers->filter(fn (ResponseAnswer $answer) => $answer->surveyResponse->surveyEvent->secondary_question_id !== null)
@@ -59,7 +73,7 @@ class DashboardMetrics
         return [
             'answer_count' => $answers->count(),
             'average_score' => $scores->isEmpty() ? null : round($scores->average(), 2),
-            'most_common' => $optionCounts->keys()->first(),
+            'most_common' => $mostCommon,
             'option_counts' => $optionCounts,
             'hourly_counts' => $answers->groupBy(fn (ResponseAnswer $answer) => $answer->answered_at->format('H:00'))->map->count()->sortKeys(),
             'location_counts' => $answers->groupBy(fn (ResponseAnswer $answer) => $answer->surveyResponse->eventLink->location_name)->map->count()->sortDesc(),

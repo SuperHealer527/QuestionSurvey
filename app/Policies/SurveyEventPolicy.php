@@ -44,7 +44,7 @@ class SurveyEventPolicy
      */
     public function delete(User $user, SurveyEvent $surveyEvent): bool
     {
-        return $this->update($user, $surveyEvent) && ! $surveyEvent->responses()->exists();
+        return $this->update($user, $surveyEvent);
     }
 
     /**

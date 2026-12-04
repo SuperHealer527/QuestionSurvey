@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\ResponseAnswer;
+use App\Models\SurveyResponse;
 use Tests\TestCase;
 
 class SurveyEventControllerTest extends TestCase
@@ -16,9 +18,33 @@ class SurveyEventControllerTest extends TestCase
         $this->actingAs($user)->get(route('survey-events.index', ['selected' => $event->id]))
             ->assertOk()
             ->assertSee($event->name)
+            ->assertSee('このイベントを削除')
             ->assertSee('＋ 設置場所のリンクを追加')
             ->assertSee('共用端末（何人でも）')
             ->assertSee('QRコード：入口');
+    }
+
+    public function test_owner_can_delete_an_event_with_its_responses_hidden_from_management(): void
+    {
+        $user = $this->createOwner();
+        $question = $this->createButtonQuestion($user->organization);
+        $event = $this->createOpenEvent($user->organization, $question);
+        $link = $this->createLink($user->organization, $event);
+        $surveyResponse = SurveyResponse::factory()->for($user->organization)->create([
+            'survey_event_id' => $event->id,
+            'event_link_id' => $link->id,
+        ]);
+        ResponseAnswer::factory()->create([
+            'survey_response_id' => $surveyResponse->id,
+            'question_id' => $question->id,
+            'question_option_id' => $question->options->first()->id,
+        ]);
+
+        $this->actingAs($user)->delete(route('survey-events.destroy', $event))->assertRedirect(route('survey-events.index'));
+
+        $this->assertSoftDeleted($event);
+        $this->assertSoftDeleted($link);
+        $this->assertDatabaseHas('survey_responses', ['id' => $surveyResponse->id]);
     }
 
     public function test_owner_can_create_event_and_issue_link(): void

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\EventLink;
 use App\Models\Question;
+use App\Models\ResponseAnswer;
 use App\Models\SurveyEvent;
 use App\Models\SurveyResponse;
 use App\Models\User;
@@ -109,6 +110,36 @@ class SpecificationComplianceTest extends TestCase
 
         $this->assertSame(1, $metrics['answer_count']);
         $this->assertSame(1, $metrics['suspected_count']);
+    }
+
+    public function test_dashboard_composition_uses_registered_order_and_places_skip_last(): void
+    {
+        $organization = $this->createOwner()->organization;
+        $question = $this->createButtonQuestion($organization);
+        $question->update(['allow_skip' => true]);
+        $event = $this->createOpenEvent($organization, $question);
+        $link = $this->createLink($organization, $event);
+        $firstOption = $question->options->first();
+        $secondOption = $question->options->last();
+
+        foreach ([$secondOption, $secondOption, $firstOption, null] as $option) {
+            $surveyResponse = SurveyResponse::factory()->for($organization)->create([
+                'survey_event_id' => $event->id,
+                'event_link_id' => $link->id,
+            ]);
+            ResponseAnswer::factory()->create([
+                'survey_response_id' => $surveyResponse->id,
+                'question_id' => $question->id,
+                'question_option_id' => $option?->id,
+                'skipped' => $option === null,
+            ]);
+        }
+
+        $events = SurveyEvent::query()->whereKey($event->id)->with(['primaryQuestion', 'secondaryQuestion'])->get();
+        $metrics = app(DashboardMetrics::class)->forEvents($events);
+
+        $this->assertSame([$firstOption->label, $secondOption->label, 'スキップ'], $metrics['option_counts']->keys()->all());
+        $this->assertSame($secondOption->label, $metrics['most_common']);
     }
 
     public function test_viewer_can_open_dashboard_but_not_management_or_exports(): void

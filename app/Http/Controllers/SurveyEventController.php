@@ -30,6 +30,7 @@ class SurveyEventController extends Controller
             ? null
             : SurveyEvent::query()->where('organization_id', $organizationId)
                 ->with(['primaryQuestion', 'secondaryQuestion', 'links' => fn ($query) => $query->withCount('responses')])
+                ->withCount('responses')
                 ->find($request->integer('selected')) ?? $events->first();
 
         return view('events.index', compact('events', 'questions', 'selectedEvent'));

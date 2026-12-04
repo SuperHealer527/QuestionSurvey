@@ -44,7 +44,10 @@ class QuestionPolicy
      */
     public function delete(User $user, Question $question): bool
     {
-        return $this->update($user, $question);
+        return $this->view($user, $question)
+            && $user->canManage()
+            && ! $question->primaryEvents()->exists()
+            && ! $question->secondaryEvents()->exists();
     }
 
     /**

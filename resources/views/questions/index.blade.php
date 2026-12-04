@@ -80,7 +80,7 @@
         </section>
         <div class="form-grid-3"><div class="field" style="grid-column:span 2"><label>お礼文</label><input class="input" name="thank_you_message" value="{{ old('thank_you_message', $selectedQuestion?->thank_you_message ?? 'ありがとうございました') }}" required></div><div class="field"><label>連打防止（秒）</label><input class="input" type="number" name="cooldown_seconds" min="0" max="60" value="{{ old('cooldown_seconds', $selectedQuestion?->cooldown_seconds ?? 3) }}" required></div></div>
         <p class="notice">回答が入った質問は、選択肢と点数を変更できません。変えるときは複製して新しい質問を作ってください。</p>
-        <div class="row"><button class="button primary" type="submit" @disabled($editing && $selectedQuestion->answers_count > 0)>保存する</button>@if($editing)<button class="button" type="submit" form="duplicate-question">複製する</button>@endif</div>
+        <div class="row"><button class="button primary" type="submit" @disabled($editing && $selectedQuestion->answers_count > 0)>保存する</button>@if($editing)<button class="button" type="submit" form="duplicate-question">複製する</button>@if(($selectedQuestion->primary_events_count + $selectedQuestion->secondary_events_count) === 0)<button class="button danger" type="submit" form="delete-question">この質問を削除</button>@else<button class="button danger" type="button" disabled>この質問を削除</button><span class="hint">利用中のイベントがある質問は、先にイベントを削除してください。</span>@endif @endif</div>
     </form>
     <aside class="card stack split-side preview-card">
         <h2 class="card-title preview-heading">回答画面のプレビュー</h2>
@@ -109,7 +109,7 @@
     </aside>
 </div>
 @if($editing)<form id="duplicate-question" method="post" action="{{ route('questions.duplicate', $selectedQuestion) }}">@csrf</form>@endif
-@if($editing)@can('delete', $selectedQuestion)<form method="post" action="{{ route('questions.destroy', $selectedQuestion) }}" onsubmit="return confirm('この質問を削除しますか？')">@csrf @method('delete')<button class="button danger" type="submit">この質問を削除</button></form>@endcan @endif
+@if($editing && ($selectedQuestion->primary_events_count + $selectedQuestion->secondary_events_count) === 0)<form id="delete-question" method="post" action="{{ route('questions.destroy', $selectedQuestion) }}" onsubmit="return confirm('この質問を削除しますか？この操作は元に戻せません。')">@csrf @method('delete')</form>@endif
 @endif
 @endsection
 @push('scripts')
