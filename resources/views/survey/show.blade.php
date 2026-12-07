@@ -17,12 +17,12 @@
     ];
 @endphp
 <main class="survey-shell {{ $isSecondary ? 'secondary-survey' : '' }}" data-survey data-endpoint="{{ route('api.survey-responses.store', $eventLink) }}" data-link-token="{{ $eventLink->token }}" data-mode="{{ $eventLink->mode->value }}" data-response-id="{{ $responseId }}" data-secondary="{{ $isSecondary ? '1' : '0' }}" data-ends-at="{{ $event->ends_at->toIso8601String() }}">
-    <div class="survey-topbar">
-        <p class="survey-event">{{ $event->name }}</p>
-        @if($isSecondary)<p class="question-progress">質問 2 / 2</p>@endif
-    </div>
-    <p class="offline-readiness is-preparing" data-offline-readiness data-preparing-label="オフライン利用を準備しています…" data-ready-label="オフライン利用の準備ができました" data-unavailable-label="オフライン利用の準備には通信が必要です" aria-live="polite"><span class="offline-readiness-dot" aria-hidden="true"></span><span data-offline-readiness-text>オフライン利用を準備しています…</span></p>
-    <h1 class="survey-title {{ $question->type === \App\Enums\QuestionType::Combination ? 'demographic-title' : '' }}">{{ $question->prompt }}</h1>
+    @if($isSecondary)<div class="survey-topbar"><p class="question-progress">質問 2 / 2</p></div>@endif
+    @if($question->type === \App\Enums\QuestionType::Combination)
+        <h1 class="survey-title demographic-title">{{ $question->prompt }}</h1>
+    @else
+        <div class="survey-title-slot"><h1 class="survey-title">{{ $question->prompt }}</h1></div>
+    @endif
     @if($question->type === \App\Enums\QuestionType::Buttons)
         <div class="answer-grid" style="grid-template-columns:repeat({{ min(4, max(2, $question->options->count())) }},minmax(0,1fr))">
             @foreach($question->options as $option)
@@ -68,6 +68,10 @@
     @if($isSecondary && $eventLink->mode === \App\Enums\LinkMode::Shared)<p class="timeout-note">何も押さずに<span data-timeout-count>10</span>秒たつと、最初の画面に戻ります</p>@endif
     @if($question->type !== \App\Enums\QuestionType::Combination)<p class="survey-help">{{ $question->type === \App\Enums\QuestionType::Scale ? '数字を1つ押してください' : 'ボタンを1つ押してください' }}</p>@endif
     <div class="survey-error" data-survey-error hidden></div>
+    <footer class="survey-meta-footer">
+        <p class="survey-event">{{ $event->name }}</p>
+        <p class="offline-readiness is-preparing" data-offline-readiness data-preparing-label="オフライン利用を準備しています…" data-ready-label="オフライン利用の準備ができました" data-unavailable-label="オフライン利用の準備には通信が必要です" aria-live="polite"><span class="offline-readiness-dot" aria-hidden="true"></span><span data-offline-readiness-text>オフライン利用を準備しています…</span></p>
+    </footer>
     <p class="unsent" data-unsent>未送信 0件</p>
 </main>
 @endsection

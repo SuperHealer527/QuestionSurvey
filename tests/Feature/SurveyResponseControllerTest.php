@@ -17,12 +17,17 @@ class SurveyResponseControllerTest extends TestCase
         $event = $this->createOpenEvent($organization, $question);
         $link = $this->createLink($organization, $event);
 
-        $this->get(route('survey.show', $link))
+        $response = $this->get(route('survey.show', $link))
             ->assertOk()
             ->assertSee($question->prompt)
+            ->assertSee('survey-title-slot', false)
+            ->assertSee('survey-meta-footer', false)
             ->assertSee('data-offline-readiness', false)
             ->assertSee('オフライン利用の準備ができました')
             ->assertSee('offlineUrls', false);
+        $content = $response->getContent();
+        $this->assertLessThan(strpos($content, 'survey-meta-footer'), strpos($content, 'survey-title-slot'));
+        $this->assertGreaterThan(strpos($content, 'survey-meta-footer'), strpos($content, 'data-offline-readiness'));
         $this->actingAs($owner)->get(route('event-links.qr', $link))->assertOk()->assertHeader('content-type', 'image/svg+xml');
     }
 
