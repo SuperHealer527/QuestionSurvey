@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\QuestionType;
+use App\Models\Question;
 use App\Models\ResponseAnswer;
 use App\Models\SurveyResponse;
 use Tests\TestCase;
@@ -79,5 +81,77 @@ class QuestionControllerTest extends TestCase
             ->assertOk()
             ->assertSee('あなたの年代と性別を教えてください')
             ->assertSee('value="combination" checked', false);
+    }
+
+    public function test_scale_question_labels_and_range_are_saved_and_displayed(): void
+    {
+        $user = $this->createOwner();
+        $payload = [
+            'name' => 'おすすめ度',
+            'prompt' => 'おすすめ度を教えてください',
+            'type' => 'scale',
+            'scale_min' => 0,
+            'scale_max' => 10,
+            'scale_min_label' => 'おすすめしない',
+            'scale_max_label' => '強くおすすめする',
+            'thank_you_message' => 'ありがとうございました',
+            'cooldown_seconds' => 3,
+        ];
+
+        $this->actingAs($user)->post(route('questions.store'), $payload)->assertRedirect();
+
+        $question = $user->organization->questions()->firstOrFail();
+        $this->assertSame('おすすめしない', $question->scale_min_label);
+        $this->assertSame('強くおすすめする', $question->scale_max_label);
+        $this->actingAs($user)->get(route('questions.index', ['selected' => $question->id]))
+            ->assertOk()
+            ->assertSee('10段階評価（0-10）')
+            ->assertSee('data-preview-scale-min-label', false)
+            ->assertSee('おすすめしない');
+    }
+
+    public function test_owner_can_update_only_scale_labels_after_answers_exist(): void
+    {
+        $user = $this->createOwner();
+        $question = Question::factory()->for($user->organization)->create([
+            'type' => QuestionType::Scale,
+            'scale_min' => 0,
+            'scale_max' => 10,
+            'scale_min_label' => '変更前（小）',
+            'scale_max_label' => '変更前（大）',
+        ]);
+        $event = $this->createOpenEvent($user->organization, $question);
+        $link = $this->createLink($user->organization, $event);
+        $response = SurveyResponse::factory()->for($user->organization)->create(['survey_event_id' => $event->id, 'event_link_id' => $link->id]);
+        ResponseAnswer::factory()->create(['survey_response_id' => $response->id, 'question_id' => $question->id, 'numeric_value' => 8]);
+
+        $this->actingAs($user)->patch(route('questions.scale-labels.update', $question), [
+            'scale_min_label' => 'まったくおすすめしない',
+            'scale_max_label' => 'とてもおすすめする',
+        ])->assertRedirect();
+
+        $question->refresh();
+        $this->assertSame('まったくおすすめしない', $question->scale_min_label);
+        $this->assertSame('とてもおすすめする', $question->scale_max_label);
+        $this->assertSame(0, $question->scale_min);
+        $this->assertSame(10, $question->scale_max);
+    }
+
+    public function test_owner_cannot_update_scale_labels_for_another_organization(): void
+    {
+        $user = $this->createOwner();
+        $otherQuestion = Question::factory()->create([
+            'type' => QuestionType::Scale,
+            'scale_min' => 1,
+            'scale_max' => 10,
+            'scale_min_label' => '変更前',
+        ]);
+
+        $this->actingAs($user)->patch(route('questions.scale-labels.update', $otherQuestion), [
+            'scale_min_label' => '変更後',
+            'scale_max_label' => null,
+        ])->assertNotFound();
+
+        $this->assertSame('変更前', $otherQuestion->fresh()->scale_min_label);
     }
 }

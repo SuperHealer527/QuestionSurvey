@@ -26,7 +26,7 @@
     </div>
 </form>
 @if($metrics['question'])
-<p class="question-summary"><strong>質問：</strong>{{ $metrics['question']->prompt }} <span class="hint">（{{ $metrics['question']->type->label() }}）</span></p>
+<p class="question-summary"><strong>質問：</strong>{{ $metrics['question']->prompt }} <span class="hint">（{{ $metrics['question']->typeLabel() }}）</span></p>
 <div class="stat-grid">
     <article class="stat-card"><p class="stat-label">回答数 @if($metrics['answer_count'] < $referenceThreshold)<span class="status scheduled">参考値</span>@endif</p><p class="stat-value">{{ number_format($metrics['answer_count']) }}<small>件</small></p>@if($metrics['suspected_count'] > 0)<p class="hint">連続回答疑い {{ $metrics['suspected_count'] }}件</p>@endif</article>
     @if($metrics['average_score'] !== null)<article class="stat-card"><p class="stat-label">平均点</p><p class="stat-value">{{ number_format($metrics['average_score'], 2) }}<small>点@if($metrics['question']->options->max('score'))（{{ $metrics['question']->options->max('score') }}点満点）@endif</small></p></article>@endif
@@ -35,8 +35,16 @@
 <div class="chart-grid">
     <section class="card stack">
         <h2 class="card-title">構成比</h2>
-        @if($metrics['option_counts']->isNotEmpty())<div class="share-bar" aria-label="回答の構成比">@foreach($metrics['option_counts'] as $label => $count)@php($optionColor = $metrics['question']->options->firstWhere('label', $label)?->color ?? '#8dbae8')<span style="flex:{{ max(1, $count) }};background:{{ $optionColor }}"></span>@endforeach</div>@endif
-        <div class="table-wrap"><table class="data-table"><thead><tr><th>選択肢</th><th class="number">件数</th><th class="number">割合</th></tr></thead><tbody>@forelse($metrics['option_counts'] as $label => $count)@php($optionColor = $metrics['question']->options->firstWhere('label', $label)?->color ?? '#8dbae8')<tr><td><span class="legend" style="--legend-color:{{ $optionColor }}">{{ $label }}</span></td><td class="number">{{ $count }}件</td><td class="number">{{ $metrics['answer_count'] ? round($count / $metrics['answer_count'] * 100, 1) : 0 }}%</td></tr>@empty<tr><td colspan="3" class="empty-state">回答はまだありません。</td></tr>@endforelse</tbody></table></div>
+        @php
+            $scaleColors = ['#4f6be8', '#4a8fd6', '#42a5c6', '#40ad91', '#74ad55', '#c2a83d', '#d58d36', '#d66b4e', '#cd5267', '#aa568d', '#765aa6'];
+            $answerColors = $metrics['option_counts']->keys()->mapWithKeys(function ($label, $index) use ($metrics, $scaleColors) {
+                $registeredColor = $metrics['question']->options->firstWhere('label', $label)?->color;
+
+                return [$label => $registeredColor ?? ($label === 'スキップ' ? '#aab2c0' : $scaleColors[$index % count($scaleColors)])];
+            });
+        @endphp
+        @if($metrics['option_counts']->isNotEmpty())<div class="share-bar" aria-label="回答の構成比">@foreach($metrics['option_counts'] as $label => $count)<span style="flex:{{ $count }};background:{{ $answerColors->get($label) }}" title="{{ $label }}：{{ $count }}件（{{ $metrics['answer_count'] ? round($count / $metrics['answer_count'] * 100, 1) : 0 }}%）"></span>@endforeach</div>@endif
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>選択肢</th><th class="number">件数</th><th class="number">割合</th></tr></thead><tbody>@forelse($metrics['option_counts'] as $label => $count)<tr><td><span class="legend" style="--legend-color:{{ $answerColors->get($label) }}">{{ $label }}</span></td><td class="number">{{ $count }}件</td><td class="number">{{ $metrics['answer_count'] ? round($count / $metrics['answer_count'] * 100, 1) : 0 }}%</td></tr>@empty<tr><td colspan="3" class="empty-state">回答はまだありません。</td></tr>@endforelse</tbody></table></div>
     </section>
     <section class="card stack"><div class="page-head"><h2 class="card-title">時間帯別の回答数</h2><p class="hint">受付時間内を1時間ごと</p></div><div class="bar-chart">@php($maxHour = max(1, (int) $metrics['hourly_counts']->max()))@foreach($metrics['hourly_counts'] as $hour => $count)<span class="bar-column" style="--height:{{ max(4, round($count / $maxHour * 100)) }}%" data-label="{{ (int) $hour }}時" title="{{ $count }}件"></span>@endforeach</div><div class="bar-space"></div></section>
 </div>

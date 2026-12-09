@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\LinkMode;
+use App\Enums\QuestionType;
 use App\Models\Organization;
+use App\Models\Question;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -71,5 +73,25 @@ class SurveyResponseControllerTest extends TestCase
             ->assertOk()
             ->assertSee($secondary->prompt)
             ->assertSee('data-secondary="1"', false);
+    }
+
+    public function test_scale_screen_displays_configured_endpoint_labels(): void
+    {
+        $organization = Organization::factory()->create();
+        $question = Question::factory()->for($organization)->create([
+            'type' => QuestionType::Scale,
+            'scale_min' => 0,
+            'scale_max' => 10,
+            'scale_min_label' => '痛みなし',
+            'scale_max_label' => '最高に痛い',
+        ]);
+        $event = $this->createOpenEvent($organization, $question);
+        $link = $this->createLink($organization, $event);
+
+        $this->get(route('survey.show', $link))
+            ->assertOk()
+            ->assertSee('0（痛みなし）〜10（最高に痛い）でお答えください')
+            ->assertSee('痛みなし')
+            ->assertSee('最高に痛い');
     }
 }

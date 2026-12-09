@@ -26,6 +26,8 @@ class QuestionFactory extends Factory
             'type' => QuestionType::Buttons,
             'scale_min' => null,
             'scale_max' => null,
+            'scale_min_label' => null,
+            'scale_max_label' => null,
             'axis_one_name' => null,
             'axis_one_values' => null,
             'axis_two_name' => null,

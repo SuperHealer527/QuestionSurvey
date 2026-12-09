@@ -58,4 +58,35 @@ class DashboardControllerTest extends TestCase
             ->assertSee('設置場所（回答リンク）別')
             ->assertSee('最後の回答');
     }
+
+    public function test_scale_composition_uses_distinct_colors_and_displays_the_range(): void
+    {
+        $user = $this->createOwner();
+        $question = Question::factory()->for($user->organization)->create([
+            'type' => QuestionType::Scale,
+            'scale_min' => 0,
+            'scale_max' => 10,
+        ]);
+        $event = $this->createOpenEvent($user->organization, $question);
+        $link = $this->createLink($user->organization, $event);
+        foreach ([3, 6, 8, 8] as $score) {
+            $response = SurveyResponse::factory()->for($user->organization)->create([
+                'survey_event_id' => $event->id,
+                'event_link_id' => $link->id,
+            ]);
+            ResponseAnswer::factory()->create([
+                'survey_response_id' => $response->id,
+                'question_id' => $question->id,
+                'numeric_value' => $score,
+            ]);
+        }
+
+        $this->actingAs($user)->get(route('dashboard', ['event_ids' => [$event->id]]))
+            ->assertOk()
+            ->assertSee('10段階評価（0-10）')
+            ->assertSee('3：1件（25%）')
+            ->assertSee('8：2件（50%）')
+            ->assertSee('background:#4f6be8', false)
+            ->assertSee('background:#42a5c6', false);
+    }
 }

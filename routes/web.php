@@ -8,6 +8,7 @@ use App\Http\Controllers\ExportIndexController;
 use App\Http\Controllers\PublicSurveyController;
 use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\QuestionController;
+use App\Http\Controllers\QuestionScaleLabelController;
 use App\Http\Controllers\SummaryExportController;
 use App\Http\Controllers\SurveyEventController;
 use App\Http\Controllers\UserController;
@@ -30,6 +31,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/exports/summary.csv', SummaryExportController::class)->name('exports.summary');
 
     Route::resource('questions', QuestionController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::patch('/questions/{question}/scale-labels', [QuestionScaleLabelController::class, 'update'])->name('questions.scale-labels.update');
     Route::post('/questions/{question}/duplicate', [QuestionController::class, 'duplicate'])->name('questions.duplicate');
     Route::resource('survey-events', SurveyEventController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::post('/survey-events/{survey_event}/duplicate', [SurveyEventController::class, 'duplicate'])->name('survey-events.duplicate');

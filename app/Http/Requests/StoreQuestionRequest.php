@@ -30,6 +30,8 @@ class StoreQuestionRequest extends FormRequest
             'type' => ['required', Rule::enum(QuestionType::class)],
             'scale_min' => ['nullable', 'integer', 'between:0,9'],
             'scale_max' => ['nullable', 'integer', 'between:1,10', 'gt:scale_min'],
+            'scale_min_label' => ['nullable', 'string', 'max:100'],
+            'scale_max_label' => ['nullable', 'string', 'max:100'],
             'axis_one_name' => ['nullable', 'string', 'max:100'],
             'axis_one_values' => ['nullable', 'array', 'min:1', 'max:12'],
             'axis_one_values.*' => ['nullable', 'string', 'max:100'],

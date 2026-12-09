@@ -22,6 +22,9 @@
     ];
     $selectedType = old('type', $selectedQuestion?->type?->value ?? $templateDefaults['type']);
     $formOptions = old('options', $selectedQuestion?->options?->map->only(['label', 'color', 'icon', 'score'])->all() ?? $defaultOptions);
+    $scaleMinLabel = old('scale_min_label', $editing ? $selectedQuestion->scale_min_label : 'まったく満足していない');
+    $scaleMaxLabel = old('scale_max_label', $editing ? $selectedQuestion->scale_max_label : 'とても満足している');
+    $scaleLabelsOnly = $editing && $selectedQuestion->answers_count > 0 && $selectedQuestion->type === \App\Enums\QuestionType::Scale;
 @endphp
 <div class="page-head">
     <div><h1 class="page-title">{{ $editing ? '質問の編集' : '新しい質問' }}</h1><p class="page-intro">1つの質問は複数のイベントで使い回せます</p></div>
@@ -29,7 +32,7 @@
 </div>
 <section class="card question-library">
     <div class="table-wrap"><table class="data-table wide"><thead><tr><th>質問名</th><th>形式</th><th class="number">利用イベント</th><th class="number">回答</th><th></th></tr></thead><tbody>
-        @forelse($questions as $question)<tr @class(['selected-row' => $selectedQuestion?->is($question)])><td><strong>{{ $question->name }}</strong><br><span class="hint">{{ Str::limit($question->prompt, 55) }}</span></td><td>{{ $question->type->label() }}</td><td class="number">{{ $question->primary_events_count + $question->secondary_events_count }}</td><td class="number">{{ $question->answers_count }}件</td><td><a href="{{ route('questions.index', ['selected' => $question->id]) }}">編集</a></td></tr>@empty<tr><td colspan="5" class="empty-state">質問はまだありません。</td></tr>@endforelse
+        @forelse($questions as $question)<tr @class(['selected-row' => $selectedQuestion?->is($question)])><td><strong>{{ $question->name }}</strong><br><span class="hint">{{ Str::limit($question->prompt, 55) }}</span></td><td>{{ $question->typeLabel() }}</td><td class="number">{{ $question->primary_events_count + $question->secondary_events_count }}</td><td class="number">{{ $question->answers_count }}件</td><td><a href="{{ route('questions.index', ['selected' => $question->id]) }}">編集</a></td></tr>@empty<tr><td colspan="5" class="empty-state">質問はまだありません。</td></tr>@endforelse
     </tbody></table></div>{{ $questions->links() }}
 </section>
 @if(auth()->user()->canManage())
@@ -45,7 +48,7 @@
             <span class="field-label">回答形式</span>
             <div class="row answer-type-options">
                 <label><input type="radio" name="type" value="buttons" @checked($selectedType === 'buttons')> ボタン形式（2〜10個）</label>
-                <label><input type="radio" name="type" value="scale" @checked($selectedType === 'scale')> 10段階</label>
+                <label><input type="radio" name="type" value="scale" @checked($selectedType === 'scale')> 10段階評価</label>
                 <label><input type="radio" name="type" value="combination" @checked($selectedType === 'combination')> 組み合わせ（年代×性別など・1タップ）</label>
             </div>
         </div>
@@ -66,8 +69,13 @@
             <button class="button dashed" type="button" id="add-option">＋ 選択肢を追加（最大10個）</button>
         </section>
         <section class="stack form-section" data-type-panel="scale">
-            <div class="field scale-range-field"><label for="scale-range">段階の範囲</label><select class="select" id="scale-range"><option value="1-10" @selected((int) old('scale_min', $selectedQuestion?->scale_min ?? 1) === 1)>1〜10</option><option value="0-10" @selected((int) old('scale_min', $selectedQuestion?->scale_min ?? 1) === 0)>0〜10</option></select><p class="hint">10段階のときに選べます</p></div>
+            <div class="field scale-range-field"><label for="scale-range">評価範囲</label><select class="select" id="scale-range"><option value="1-10" @selected((int) old('scale_min', $selectedQuestion?->scale_min ?? 1) === 1)>10段階評価（1-10）</option><option value="0-10" @selected((int) old('scale_min', $selectedQuestion?->scale_min ?? 1) === 0)>10段階評価（0-10）</option></select></div>
             <input type="hidden" id="scale-min" name="scale_min" value="{{ old('scale_min', $selectedQuestion?->scale_min ?? 1) }}"><input type="hidden" name="scale_max" value="10">
+            <div class="scale-label-fields">
+                <div class="field"><label for="scale-min-label">最小値（<span data-scale-min-value>{{ old('scale_min', $selectedQuestion?->scale_min ?? 1) }}</span>）の下に表示する文言</label><input class="input" id="scale-min-label" name="scale_min_label" value="{{ $scaleMinLabel }}" maxlength="100" @if($scaleLabelsOnly) form="scale-label-form" @endif><p class="hint">表示しない場合は空欄にしてください</p></div>
+                <div class="field"><label for="scale-max-label">最大値（10）の下に表示する文言</label><input class="input" id="scale-max-label" name="scale_max_label" value="{{ $scaleMaxLabel }}" maxlength="100" @if($scaleLabelsOnly) form="scale-label-form" @endif><p class="hint">表示しない場合は空欄にしてください</p></div>
+            </div>
+            @if($scaleLabelsOnly)<div><button class="button primary" type="submit" form="scale-label-form">端の文言だけ保存する</button><p class="hint">既存の回答・点数・評価範囲には影響しません。</p></div>@endif
         </section>
         <section class="stack form-section" data-type-panel="combination">
             <div class="combination-grid">
@@ -91,7 +99,9 @@
             </div>
             <div class="device-preview-screen" data-preview-panel="scale" hidden>
                 <h3 data-preview-prompt>{{ old('prompt', $selectedQuestion?->prompt ?? '本日のイベントはいかがでしたか？') }}</h3>
+                <p class="preview-scale-instruction" data-preview-scale-instruction></p>
                 <div class="preview-scale-grid" style="--scale-count:{{ 11 - (int) old('scale_min', $selectedQuestion?->scale_min ?? 1) }}">@for($score = (int) old('scale_min', $selectedQuestion?->scale_min ?? 1); $score <= 10; $score++)<button type="button">{{ $score }}</button>@endfor</div>
+                <div class="preview-scale-labels"><span data-preview-scale-min-label>{{ $scaleMinLabel }}</span><span data-preview-scale-max-label>{{ $scaleMaxLabel }}</span></div>
             </div>
             <div class="device-preview-screen" data-preview-panel="combination" hidden>
                 <h3 data-preview-prompt>{{ old('prompt', $selectedQuestion?->prompt ?? '本日のイベントはいかがでしたか？') }}</h3>
@@ -108,6 +118,7 @@
         <p class="hint" data-preview-hint="combination" hidden>スマホの縦画面では、項目1を縦、項目2を横に並べ替えて表示します</p>
     </aside>
 </div>
+@if($scaleLabelsOnly)<form id="scale-label-form" method="post" action="{{ route('questions.scale-labels.update', $selectedQuestion) }}">@csrf @method('patch')</form>@endif
 @if($editing)<form id="duplicate-question" method="post" action="{{ route('questions.duplicate', $selectedQuestion) }}">@csrf</form>@endif
 @if($editing && ($selectedQuestion->primary_events_count + $selectedQuestion->secondary_events_count) === 0)<form id="delete-question" method="post" action="{{ route('questions.destroy', $selectedQuestion) }}" onsubmit="return confirm('この質問を削除しますか？この操作は元に戻せません。')">@csrf @method('delete')</form>@endif
 @endif
@@ -127,8 +138,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const range = document.querySelector('#scale-range');
     const minimum = document.querySelector('#scale-min');
-    range?.addEventListener('change', () => {
+    const refreshScalePreview = () => {
         minimum.value = range.value.startsWith('0') ? '0' : '1';
+        document.querySelector('[data-scale-min-value]').textContent = minimum.value;
         const grid = document.querySelector('.preview-scale-grid');
         if (grid) {
             grid.innerHTML = '';
@@ -140,7 +152,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 grid.append(button);
             }
         }
-    });
+        const minLabel = document.querySelector('#scale-min-label')?.value.trim() || '';
+        const maxLabel = document.querySelector('#scale-max-label')?.value.trim() || '';
+        document.querySelector('[data-preview-scale-min-label]').textContent = minLabel;
+        document.querySelector('[data-preview-scale-max-label]').textContent = maxLabel;
+        const minimumText = minLabel ? `${minimum.value}（${minLabel}）` : minimum.value;
+        const maximumText = maxLabel ? `10（${maxLabel}）` : '10';
+        document.querySelector('[data-preview-scale-instruction]').textContent = `${minimumText}〜${maximumText}でお答えください`;
+    };
+    range?.addEventListener('change', refreshScalePreview);
+    document.querySelectorAll('#scale-min-label, #scale-max-label').forEach(input => input.addEventListener('input', refreshScalePreview));
+    if (range && minimum) refreshScalePreview();
 
     document.querySelector('#q-prompt')?.addEventListener('input', event => {
         document.querySelectorAll('[data-preview-prompt]').forEach(prompt => prompt.textContent = event.target.value || '質問文');

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['organization_id', 'canonical_question_id', 'name', 'prompt', 'type', 'scale_min', 'scale_max', 'axis_one_name', 'axis_one_values', 'axis_two_name', 'axis_two_values', 'allow_skip', 'skip_label', 'thank_you_message', 'cooldown_seconds'])]
+#[Fillable(['organization_id', 'canonical_question_id', 'name', 'prompt', 'type', 'scale_min', 'scale_max', 'scale_min_label', 'scale_max_label', 'axis_one_name', 'axis_one_values', 'axis_two_name', 'axis_two_values', 'allow_skip', 'skip_label', 'thank_you_message', 'cooldown_seconds'])]
 class Question extends Model
 {
     /** @use HasFactory<QuestionFactory> */
@@ -36,6 +36,15 @@ class Question extends Model
     public function familyId(): int
     {
         return $this->canonical_question_id ?? $this->id;
+    }
+
+    public function typeLabel(): string
+    {
+        if ($this->type !== QuestionType::Scale) {
+            return $this->type->label();
+        }
+
+        return sprintf('10段階評価（%d-%d）', $this->scale_min, $this->scale_max);
     }
 
     public function primaryEvents(): HasMany

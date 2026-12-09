@@ -111,6 +111,7 @@ class QuestionController extends Controller
         $type = QuestionType::from($data['type']);
         if ($type !== QuestionType::Scale) {
             $data['scale_min'] = $data['scale_max'] = null;
+            $data['scale_min_label'] = $data['scale_max_label'] = null;
         }
         if ($type !== QuestionType::Combination) {
             $data['axis_one_name'] = $data['axis_one_values'] = null;
