@@ -89,4 +89,36 @@ class DashboardControllerTest extends TestCase
             ->assertSee('background:#4f6be8', false)
             ->assertSee('background:#42a5c6', false);
     }
+
+    public function test_composition_displays_percentages_with_and_without_skipped_answers(): void
+    {
+        $user = $this->createOwner();
+        $question = $this->createButtonQuestion($user->organization);
+        $event = $this->createOpenEvent($user->organization, $question);
+        $link = $this->createLink($user->organization, $event);
+        $firstOption = $question->options->first();
+        $secondOption = $question->options->last();
+
+        foreach ([$firstOption, $secondOption, $secondOption, null, null, null] as $option) {
+            $response = SurveyResponse::factory()->for($user->organization)->create([
+                'survey_event_id' => $event->id,
+                'event_link_id' => $link->id,
+            ]);
+            ResponseAnswer::factory()->create([
+                'survey_response_id' => $response->id,
+                'question_id' => $question->id,
+                'question_option_id' => $option?->id,
+                'skipped' => $option === null,
+            ]);
+        }
+
+        $this->actingAs($user)->get(route('dashboard', ['event_ids' => [$event->id]]))
+            ->assertOk()
+            ->assertSee('実施なし含む')
+            ->assertSee('実施なし除く')
+            ->assertSee('16.7%')
+            ->assertSee('66.7%')
+            ->assertSee('対象外')
+            ->assertSee('「実施なし（スキップ）」を含む割合と、除いて計算した割合を併記しています。');
+    }
 }

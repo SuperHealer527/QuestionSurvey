@@ -25,6 +25,14 @@
     $scaleMinLabel = old('scale_min_label', $editing ? $selectedQuestion->scale_min_label : 'まったく満足していない');
     $scaleMaxLabel = old('scale_max_label', $editing ? $selectedQuestion->scale_max_label : 'とても満足している');
     $scaleLabelsOnly = $editing && $selectedQuestion->answers_count > 0 && $selectedQuestion->type === \App\Enums\QuestionType::Scale;
+    $previewOptions = array_slice($formOptions, 0, 10);
+    $previewColumns = match (true) {
+        count($previewOptions) <= 4 => max(2, count($previewOptions)),
+        count($previewOptions) <= 6 => 3,
+        count($previewOptions) <= 8 => 4,
+        count($previewOptions) === 9 => 3,
+        default => 5,
+    };
 @endphp
 <div class="page-head">
     <div><h1 class="page-title">{{ $editing ? '質問の編集' : '新しい質問' }}</h1><p class="page-intro">1つの質問は複数のイベントで使い回せます</p></div>
@@ -95,7 +103,7 @@
         <div class="device-preview">
             <div class="device-preview-screen" data-preview-panel="buttons">
                 <h3 data-preview-prompt>{{ old('prompt', $selectedQuestion?->prompt ?? '本日のイベントはいかがでしたか？') }}</h3>
-                <div class="preview-answer-grid" data-preview-options>@foreach(array_slice($formOptions, 0, 4) as $i => $option)<button class="preview-answer" type="button" style="--answer-color:{{ $option['color'] ?? '#1f4e9a' }}"><svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="60" cy="60" r="44"/><path d="{{ ['M34 66 Q60 94 86 66','M38 70 Q60 87 82 70','M40 77 H80','M38 86 Q60 65 82 86'][$i % 4] }}"/></svg><strong>{{ $option['label'] ?? '選択肢' }}</strong></button>@endforeach</div>
+                <div @class(['preview-answer-grid', 'has-many-options' => count($previewOptions) > 4]) data-preview-options style="--preview-columns:{{ $previewColumns }}">@foreach($previewOptions as $i => $option)<button class="preview-answer" type="button" style="--answer-color:{{ $option['color'] ?? '#1f4e9a' }}"><svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="60" cy="60" r="44"/><path d="{{ ['M34 66 Q60 94 86 66','M38 70 Q60 87 82 70','M40 77 H80','M38 86 Q60 65 82 86'][$i % 4] }}"/></svg><strong>{{ $option['label'] ?? '選択肢' }}</strong></button>@endforeach</div>
             </div>
             <div class="device-preview-screen" data-preview-panel="scale" hidden>
                 <h3 data-preview-prompt>{{ old('prompt', $selectedQuestion?->prompt ?? '本日のイベントはいかがでしたか？') }}</h3>
@@ -198,18 +206,35 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('input[name="axis_one_values[]"], input[name="axis_two_values[]"], input[name="allow_skip"], input[name="skip_label"]').forEach(input => input.addEventListener('input', refreshCombinationPreview));
 
     const list = document.querySelector('#option-list');
+    const optionColumns = count => {
+        if (count <= 4) return Math.max(2, count);
+        if (count <= 6) return 3;
+        if (count <= 8) return 4;
+        if (count === 9) return 3;
+        return 5;
+    };
+    const previewIcon = (icon, index) => {
+        if (icon === 'none') return '';
+        if (icon === 'star') return '<svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"><path d="M60 12 74 43 108 47 83 70 90 104 60 87 30 104 37 70 12 47 46 43Z"/></svg>';
+        if (icon === 'circle') return '<svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="8"><circle cx="60" cy="60" r="44"/></svg>';
+        const facePaths = ['M34 66 Q60 94 86 66', 'M38 70 Q60 87 82 70', 'M40 77 H80', 'M38 86 Q60 65 82 86'];
+        return `<svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="60" cy="60" r="44"/><path d="${facePaths[index % facePaths.length]}"/></svg>`;
+    };
     const refreshOptionPreview = () => {
         const preview = document.querySelector('[data-preview-options]');
         if (!preview) return;
-        preview.querySelectorAll('.preview-answer').forEach((answer, index) => {
-            const row = list.children[index];
-            if (!row) {
-                answer.hidden = true;
-                return;
-            }
-            answer.hidden = false;
-            answer.querySelector('strong').textContent = row.querySelector('input[name$="[label]"]')?.value || '選択肢';
+        const rows = [...list.children].slice(0, 10);
+        preview.replaceChildren();
+        preview.classList.toggle('has-many-options', rows.length > 4);
+        preview.style.setProperty('--preview-columns', optionColumns(rows.length));
+        rows.forEach((row, index) => {
+            const answer = document.createElement('button');
+            answer.className = 'preview-answer';
+            answer.type = 'button';
             answer.style.setProperty('--answer-color', row.querySelector('input[type="color"]')?.value || '#1f4e9a');
+            answer.innerHTML = `${previewIcon(row.querySelector('select[name$="[icon]"]')?.value || 'face', index)}<strong></strong>`;
+            answer.querySelector('strong').textContent = row.querySelector('input[name$="[label]"]')?.value || '選択肢';
+            preview.append(answer);
         });
     };
     const bindRemove = button => button.addEventListener('click', () => {
@@ -231,6 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
         bindRemove(row.querySelector('.remove-option'));
         refreshOptionPreview();
     });
+    refreshOptionPreview();
 });
 </script>
 @endpush

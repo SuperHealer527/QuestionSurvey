@@ -15,6 +15,14 @@
             route('survey.thanks', $eventLink),
         ])),
     ];
+    $answerCount = $question->options->count();
+    $answerColumns = match (true) {
+        $answerCount <= 4 => max(2, $answerCount),
+        $answerCount <= 6 => 3,
+        $answerCount <= 8 => 4,
+        $answerCount === 9 => 3,
+        default => 5,
+    };
 @endphp
 <main class="survey-shell {{ $isSecondary ? 'secondary-survey' : '' }}" data-survey data-endpoint="{{ route('api.survey-responses.store', $eventLink) }}" data-link-token="{{ $eventLink->token }}" data-mode="{{ $eventLink->mode->value }}" data-response-id="{{ $responseId }}" data-secondary="{{ $isSecondary ? '1' : '0' }}" data-ends-at="{{ $event->ends_at->toIso8601String() }}">
     @if($isSecondary)<div class="survey-topbar"><p class="question-progress">質問 2 / 2</p></div>@endif
@@ -24,7 +32,7 @@
         <div class="survey-title-slot"><h1 class="survey-title">{{ $question->prompt }}</h1></div>
     @endif
     @if($question->type === \App\Enums\QuestionType::Buttons)
-        <div class="answer-grid" style="grid-template-columns:repeat({{ min(4, max(2, $question->options->count())) }},minmax(0,1fr))">
+        <div @class(['answer-grid', 'answer-grid-many' => $answerCount > 4]) style="--answer-columns:{{ $answerColumns }}">
             @foreach($question->options as $option)
                 <button class="answer-button answer-tone-{{ ($loop->index % 4) + 1 }}" type="button" data-answer data-option-id="{{ $option->id }}" style="--answer-color:{{ $option->color }}">
                     @if(($option->icon ?? 'face') === 'star')

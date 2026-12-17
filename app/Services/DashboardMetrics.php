@@ -41,6 +41,7 @@ class DashboardMetrics
             $answers = $answers->reject(fn (ResponseAnswer $answer) => $answer->surveyResponse->suspected_rapid)->values();
         }
 
+        $skippedCount = $answers->where('skipped', true)->count();
         $scores = $answers->map(fn (ResponseAnswer $answer) => $answer->option?->score ?? $answer->numeric_value)->filter(fn ($value) => $value !== null)->map(fn ($value) => (float) $value);
         $rawOptionCounts = $answers->groupBy(fn (ResponseAnswer $answer) => $answer->option?->label ?? ($answer->numeric_value !== null ? (string) (float) $answer->numeric_value : 'スキップ'))
             ->map->count();
@@ -72,6 +73,8 @@ class DashboardMetrics
 
         return [
             'answer_count' => $answers->count(),
+            'answer_count_excluding_skips' => $answers->count() - $skippedCount,
+            'skipped_count' => $skippedCount,
             'average_score' => $scores->isEmpty() ? null : round($scores->average(), 2),
             'most_common' => $mostCommon,
             'option_counts' => $optionCounts,
@@ -206,6 +209,8 @@ class DashboardMetrics
     {
         return [
             'answer_count' => 0,
+            'answer_count_excluding_skips' => 0,
+            'skipped_count' => 0,
             'average_score' => null,
             'most_common' => null,
             'option_counts' => collect(),

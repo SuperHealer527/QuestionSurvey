@@ -94,4 +94,27 @@ class SurveyResponseControllerTest extends TestCase
             ->assertSee('痛みなし')
             ->assertSee('最高に痛い');
     }
+
+    public function test_button_screen_balances_ten_options_across_five_columns(): void
+    {
+        $organization = Organization::factory()->create();
+        $question = Question::factory()->for($organization)->create(['type' => QuestionType::Buttons]);
+        foreach (range(1, 10) as $position) {
+            $question->options()->create([
+                'label' => '回答'.$position,
+                'color' => '#2563eb',
+                'icon' => 'none',
+                'position' => $position - 1,
+            ]);
+        }
+        $event = $this->createOpenEvent($organization, $question);
+        $link = $this->createLink($organization, $event);
+
+        $this->get(route('survey.show', $link))
+            ->assertOk()
+            ->assertSee('answer-grid-many', false)
+            ->assertSee('--answer-columns:5', false)
+            ->assertSee('回答5')
+            ->assertSee('回答10');
+    }
 }

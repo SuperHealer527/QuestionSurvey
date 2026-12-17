@@ -154,4 +154,26 @@ class QuestionControllerTest extends TestCase
 
         $this->assertSame('変更前', $otherQuestion->fresh()->scale_min_label);
     }
+
+    public function test_button_preview_displays_all_options_when_there_are_more_than_four(): void
+    {
+        $user = $this->createOwner();
+        $question = Question::factory()->for($user->organization)->create(['type' => QuestionType::Buttons]);
+        foreach (range(1, 6) as $position) {
+            $question->options()->create([
+                'label' => '選択肢'.$position,
+                'color' => '#2563eb',
+                'icon' => 'face',
+                'score' => $position,
+                'position' => $position - 1,
+            ]);
+        }
+
+        $this->actingAs($user)->get(route('questions.index', ['selected' => $question->id]))
+            ->assertOk()
+            ->assertSee('has-many-options', false)
+            ->assertSee('--preview-columns:3', false)
+            ->assertSee('選択肢5')
+            ->assertSee('選択肢6');
+    }
 }
