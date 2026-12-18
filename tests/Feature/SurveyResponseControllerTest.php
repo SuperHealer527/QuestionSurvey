@@ -117,4 +117,21 @@ class SurveyResponseControllerTest extends TestCase
             ->assertSee('回答5')
             ->assertSee('回答10');
     }
+
+    public function test_button_screen_displays_the_selected_face_expressions(): void
+    {
+        $organization = Organization::factory()->create();
+        $question = $this->createButtonQuestion($organization);
+        $question->options[0]->update(['icon' => 'face-very-happy']);
+        $question->options[1]->update(['icon' => 'face-sad']);
+        $event = $this->createOpenEvent($organization, $question);
+        $link = $this->createLink($organization, $event);
+
+        $this->get(route('survey.show', $link))
+            ->assertOk()
+            ->assertSee('data-icon="face-very-happy"', false)
+            ->assertSee('M34 68 Q60 98 86 68', false)
+            ->assertSee('data-icon="face-sad"', false)
+            ->assertSee('M38 86 Q60 66 82 86', false);
+    }
 }

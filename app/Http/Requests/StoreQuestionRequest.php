@@ -45,7 +45,7 @@ class StoreQuestionRequest extends FormRequest
             'options' => ['nullable', 'array', 'min:2', 'max:10'],
             'options.*.label' => ['nullable', 'string', 'max:100'],
             'options.*.color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'options.*.icon' => ['nullable', Rule::in(['face', 'star', 'circle', 'none'])],
+            'options.*.icon' => ['nullable', Rule::in(['face', 'face-very-happy', 'face-happy', 'face-neutral', 'face-sad', 'star', 'circle', 'none'])],
             'options.*.score' => ['nullable', 'integer', 'between:-10000,10000'],
         ];
     }

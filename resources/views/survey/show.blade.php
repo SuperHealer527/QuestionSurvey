@@ -35,21 +35,7 @@
         <div @class(['answer-grid', 'answer-grid-many' => $answerCount > 4]) style="--answer-columns:{{ $answerColumns }}">
             @foreach($question->options as $option)
                 <button class="answer-button answer-tone-{{ ($loop->index % 4) + 1 }}" type="button" data-answer data-option-id="{{ $option->id }}" style="--answer-color:{{ $option->color }}">
-                    @if(($option->icon ?? 'face') === 'star')
-                    <svg class="answer-face" aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><path d="M60 12 74 43 108 47 83 70 90 104 60 87 30 104 37 70 12 47 46 43Z"/></svg>
-                    @elseif(($option->icon ?? 'face') === 'circle')
-                    <svg class="answer-face" aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="8"><circle cx="60" cy="60" r="45"/></svg>
-                    @elseif(($option->icon ?? 'face') !== 'none')
-                    <svg class="answer-face" aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">
-                        <circle cx="60" cy="60" r="50"/><circle cx="42" cy="50" r="4.5" fill="currentColor" stroke="none"/><circle cx="78" cy="50" r="4.5" fill="currentColor" stroke="none"/>
-                        @switch($loop->index % 4)
-                            @case(0)<path d="M34 68 Q60 98 86 68"/>@break
-                            @case(1)<path d="M38 72 Q60 88 82 72"/>@break
-                            @case(2)<path d="M40 78 H80"/>@break
-                            @default <path d="M38 86 Q60 66 82 86"/>
-                        @endswitch
-                    </svg>
-                    @endif
+                    <x-answer-icon :icon="$option->icon ?? 'face'" :index="$loop->index" class="answer-face" />
                     <span class="answer-label">{{ $option->label }}</span>
                 </button>
             @endforeach

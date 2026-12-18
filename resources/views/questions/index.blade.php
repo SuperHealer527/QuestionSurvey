@@ -15,10 +15,20 @@
         ['label' => '月に数回', 'color' => '#c98a0a', 'icon' => 'circle', 'score' => 2],
         ['label' => 'ほとんどしない', 'color' => '#c43d3d', 'icon' => 'circle', 'score' => 1],
     ] : [
-        ['label' => 'とても良い', 'color' => '#1f4e9a', 'icon' => 'face', 'score' => 4],
-        ['label' => '良い', 'color' => '#4a8fd6', 'icon' => 'face', 'score' => 3],
-        ['label' => 'いまいち', 'color' => '#c98a0a', 'icon' => 'face', 'score' => 2],
-        ['label' => '悪い', 'color' => '#c43d3d', 'icon' => 'face', 'score' => 1],
+        ['label' => 'とても良い', 'color' => '#1f4e9a', 'icon' => 'face-very-happy', 'score' => 4],
+        ['label' => '良い', 'color' => '#4a8fd6', 'icon' => 'face-happy', 'score' => 3],
+        ['label' => 'いまいち', 'color' => '#c98a0a', 'icon' => 'face-neutral', 'score' => 2],
+        ['label' => '悪い', 'color' => '#c43d3d', 'icon' => 'face-sad', 'score' => 1],
+    ];
+    $iconChoices = [
+        'face' => '顔（自動）',
+        'face-very-happy' => '顔（大きな笑顔）',
+        'face-happy' => '顔（笑顔）',
+        'face-neutral' => '顔（普通）',
+        'face-sad' => '顔（悲しい）',
+        'star' => '星',
+        'circle' => '丸',
+        'none' => 'なし',
     ];
     $selectedType = old('type', $selectedQuestion?->type?->value ?? $templateDefaults['type']);
     $formOptions = old('options', $selectedQuestion?->options?->map->only(['label', 'color', 'icon', 'score'])->all() ?? $defaultOptions);
@@ -66,10 +76,10 @@
                 @foreach($formOptions as $i => $option)
                     <div class="choice-row" style="--swatch:{{ $option['color'] ?? '#2563eb' }}">
                         <input class="color-swatch" aria-label="選択肢{{ $i + 1 }}の色" type="color" name="options[{{ $i }}][color]" value="{{ $option['color'] ?? '#2563eb' }}">
-                        <svg class="icon-preview" aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="60" cy="60" r="50"/><circle cx="42" cy="50" r="5" fill="currentColor" stroke="none"/><circle cx="78" cy="50" r="5" fill="currentColor" stroke="none"/><path d="{{ ['M34 68 Q60 98 86 68','M38 72 Q60 88 82 72','M40 78 H80','M38 86 Q60 66 82 86'][$i % 4] }}"/></svg>
+                        <span class="icon-preview" data-option-icon-preview><x-answer-icon :icon="$option['icon'] ?? 'face'" :index="$i" /></span>
                         <div class="field"><label>選択肢{{ $i + 1 }}の文言</label><input class="input" name="options[{{ $i }}][label]" value="{{ $option['label'] ?? '' }}"></div>
                         <div class="field"><label>点数</label><input class="input" type="number" name="options[{{ $i }}][score]" value="{{ $option['score'] ?? '' }}"></div>
-                        <div class="field"><label>アイコン</label><select class="select" name="options[{{ $i }}][icon]"><option value="face" @selected(($option['icon'] ?? 'face') === 'face')>顔</option><option value="star" @selected(($option['icon'] ?? '') === 'star')>星</option><option value="circle" @selected(($option['icon'] ?? '') === 'circle')>丸</option><option value="none" @selected(($option['icon'] ?? '') === 'none')>なし</option></select></div>
+                        <div class="field"><label>アイコン・表情</label><select class="select" name="options[{{ $i }}][icon]">@foreach($iconChoices as $iconValue => $iconLabel)<option value="{{ $iconValue }}" @selected(($option['icon'] ?? 'face') === $iconValue)>{{ $iconLabel }}</option>@endforeach</select></div>
                         <button class="button small remove-option" type="button">削除</button>
                     </div>
                 @endforeach
@@ -103,7 +113,7 @@
         <div class="device-preview">
             <div class="device-preview-screen" data-preview-panel="buttons">
                 <h3 data-preview-prompt>{{ old('prompt', $selectedQuestion?->prompt ?? '本日のイベントはいかがでしたか？') }}</h3>
-                <div @class(['preview-answer-grid', 'has-many-options' => count($previewOptions) > 4]) data-preview-options style="--preview-columns:{{ $previewColumns }}">@foreach($previewOptions as $i => $option)<button class="preview-answer" type="button" style="--answer-color:{{ $option['color'] ?? '#1f4e9a' }}"><svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="60" cy="60" r="44"/><path d="{{ ['M34 66 Q60 94 86 66','M38 70 Q60 87 82 70','M40 77 H80','M38 86 Q60 65 82 86'][$i % 4] }}"/></svg><strong>{{ $option['label'] ?? '選択肢' }}</strong></button>@endforeach</div>
+                <div @class(['preview-answer-grid', 'has-many-options' => count($previewOptions) > 4]) data-preview-options style="--preview-columns:{{ $previewColumns }}">@foreach($previewOptions as $i => $option)<button class="preview-answer" type="button" style="--answer-color:{{ $option['color'] ?? '#1f4e9a' }}"><x-answer-icon :icon="$option['icon'] ?? 'face'" :index="$i" /><strong>{{ $option['label'] ?? '選択肢' }}</strong></button>@endforeach</div>
             </div>
             <div class="device-preview-screen" data-preview-panel="scale" hidden>
                 <h3 data-preview-prompt>{{ old('prompt', $selectedQuestion?->prompt ?? '本日のイベントはいかがでしたか？') }}</h3>
@@ -217,8 +227,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (icon === 'none') return '';
         if (icon === 'star') return '<svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"><path d="M60 12 74 43 108 47 83 70 90 104 60 87 30 104 37 70 12 47 46 43Z"/></svg>';
         if (icon === 'circle') return '<svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="8"><circle cx="60" cy="60" r="44"/></svg>';
-        const facePaths = ['M34 66 Q60 94 86 66', 'M38 70 Q60 87 82 70', 'M40 77 H80', 'M38 86 Q60 65 82 86'];
-        return `<svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="60" cy="60" r="44"/><path d="${facePaths[index % facePaths.length]}"/></svg>`;
+        const facePaths = {
+            'face-very-happy': 'M34 68 Q60 98 86 68',
+            'face-happy': 'M38 72 Q60 88 82 72',
+            'face-neutral': 'M40 78 H80',
+            'face-sad': 'M38 86 Q60 66 82 86',
+        };
+        const automaticFacePaths = Object.values(facePaths);
+        const facePath = facePaths[icon] || automaticFacePaths[index % automaticFacePaths.length];
+        return `<svg aria-hidden="true" data-icon="${icon}" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="60" cy="60" r="50"/><circle cx="42" cy="50" r="4.5" fill="currentColor" stroke="none"/><circle cx="78" cy="50" r="4.5" fill="currentColor" stroke="none"/><path d="${facePath}"/></svg>`;
     };
     const refreshOptionPreview = () => {
         const preview = document.querySelector('[data-preview-options]');
@@ -228,11 +245,15 @@ document.addEventListener('DOMContentLoaded', () => {
         preview.classList.toggle('has-many-options', rows.length > 4);
         preview.style.setProperty('--preview-columns', optionColumns(rows.length));
         rows.forEach((row, index) => {
+            const color = row.querySelector('input[type="color"]')?.value || '#1f4e9a';
+            const icon = row.querySelector('select[name$="[icon]"]')?.value || 'face';
+            row.style.setProperty('--swatch', color);
+            row.querySelector('[data-option-icon-preview]').innerHTML = previewIcon(icon, index);
             const answer = document.createElement('button');
             answer.className = 'preview-answer';
             answer.type = 'button';
-            answer.style.setProperty('--answer-color', row.querySelector('input[type="color"]')?.value || '#1f4e9a');
-            answer.innerHTML = `${previewIcon(row.querySelector('select[name$="[icon]"]')?.value || 'face', index)}<strong></strong>`;
+            answer.style.setProperty('--answer-color', color);
+            answer.innerHTML = `${previewIcon(icon, index)}<strong></strong>`;
             answer.querySelector('strong').textContent = row.querySelector('input[name$="[label]"]')?.value || '選択肢';
             preview.append(answer);
         });
@@ -244,6 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     list?.addEventListener('input', refreshOptionPreview);
+    list?.addEventListener('change', refreshOptionPreview);
     document.querySelectorAll('.remove-option').forEach(bindRemove);
     document.querySelector('#add-option')?.addEventListener('click', () => {
         if (list.children.length >= 10) return;
@@ -251,7 +273,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const row = document.createElement('div');
         row.className = 'choice-row';
         row.style.setProperty('--swatch', '#4a8fd6');
-        row.innerHTML = `<input class="color-swatch" aria-label="選択肢${index + 1}の色" type="color" name="options[${index}][color]" value="#4a8fd6"><svg class="icon-preview" aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="60" cy="60" r="50"/><circle cx="42" cy="50" r="5" fill="currentColor" stroke="none"/><circle cx="78" cy="50" r="5" fill="currentColor" stroke="none"/><path d="M38 72 Q60 88 82 72"/></svg><div class="field"><label>選択肢${index + 1}の文言</label><input class="input" name="options[${index}][label]"></div><div class="field"><label>点数</label><input class="input" type="number" name="options[${index}][score]"></div><div class="field"><label>アイコン</label><select class="select" name="options[${index}][icon]"><option value="face">顔</option><option value="star">星</option><option value="circle">丸</option><option value="none">なし</option></select></div><button class="button small remove-option" type="button">削除</button>`;
+        row.innerHTML = `<input class="color-swatch" aria-label="選択肢${index + 1}の色" type="color" name="options[${index}][color]" value="#4a8fd6"><span class="icon-preview" data-option-icon-preview>${previewIcon('face-happy', index)}</span><div class="field"><label>選択肢${index + 1}の文言</label><input class="input" name="options[${index}][label]"></div><div class="field"><label>点数</label><input class="input" type="number" name="options[${index}][score]"></div><div class="field"><label>アイコン・表情</label><select class="select" name="options[${index}][icon]"><option value="face">顔（自動）</option><option value="face-very-happy">顔（大きな笑顔）</option><option value="face-happy" selected>顔（笑顔）</option><option value="face-neutral">顔（普通）</option><option value="face-sad">顔（悲しい）</option><option value="star">星</option><option value="circle">丸</option><option value="none">なし</option></select></div><button class="button small remove-option" type="button">削除</button>`;
         list.append(row);
         bindRemove(row.querySelector('.remove-option'));
         refreshOptionPreview();

@@ -176,4 +176,31 @@ class QuestionControllerTest extends TestCase
             ->assertSee('選択肢5')
             ->assertSee('選択肢6');
     }
+
+    public function test_owner_can_select_a_face_expression_for_each_button_option(): void
+    {
+        $user = $this->createOwner();
+        $payload = [
+            'name' => '表情確認',
+            'prompt' => '表情を選んでください',
+            'type' => 'buttons',
+            'thank_you_message' => 'ありがとうございました',
+            'cooldown_seconds' => 3,
+            'options' => [
+                ['label' => '満足', 'color' => '#1f4e9a', 'icon' => 'face-very-happy', 'score' => 4],
+                ['label' => '不満', 'color' => '#c43d3d', 'icon' => 'face-sad', 'score' => 1],
+            ],
+        ];
+
+        $this->actingAs($user)->post(route('questions.store'), $payload)->assertRedirect();
+
+        $question = $user->organization->questions()->firstOrFail();
+        $this->assertSame(['face-very-happy', 'face-sad'], $question->options()->pluck('icon')->all());
+        $this->actingAs($user)->get(route('questions.index', ['selected' => $question->id]))
+            ->assertOk()
+            ->assertSee('value="face-very-happy" selected', false)
+            ->assertSee('value="face-sad" selected', false)
+            ->assertSee('data-icon="face-very-happy"', false)
+            ->assertSee('data-icon="face-sad"', false);
+    }
 }
